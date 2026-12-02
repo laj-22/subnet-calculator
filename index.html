@@ -1,0 +1,1354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subnet Calculator</title>
+<meta name="description" content="Free offline subnet calculator and endless subnetting practice: IPv4 and IPv6, masks, VLSM, VLAN design, summary routes, hex/binary conversions, with step-by-step explanations.">
+<meta property="og:title" content="Subnet Calculator & Practice">
+<meta property="og:description" content="Every subnetting task in one page: IPv4/IPv6 calculator, VLSM, VLAN design, conversions, and endless practice questions with worked answers.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://laj-22.github.io/subnet-calculator/">
+<meta property="og:image" content="https://laj-22.github.io/subnet-calculator/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6feb'/%3E%3Cpath d='M6 10h20M6 16h20M6 22h20' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5b6573; --line: #dde1e6;
+  --accent: #1f6feb; --accent-ink: #ffffff; --net: #1f6feb; --host: #d97706; --warn-bg: #fff4e5; --warn: #9a4b00;
+  --ok: #1a7f37; --bad: #cf222e; --code-bg: #f0f2f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e1116; --panel: #161b22; --ink: #e6edf3; --muted: #9aa4b1; --line: #2b323c;
+    --accent: #4493f8; --accent-ink: #0e1116; --net: #4493f8; --host: #f0a33a; --warn-bg: #2b2111; --warn: #f0b45a;
+    --ok: #3fb950; --bad: #ff7b72; --code-bg: #1f2630; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+nav { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 16px; }
+nav .grp { display: flex; flex-direction: column; gap: 4px; }
+nav .grp > span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+nav .grp > div { display: flex; flex-wrap: wrap; gap: 6px; }
+nav button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+nav button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+label { display: block; font-weight: 600; margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: 13px; margin: 4px 0 12px; }
+input, textarea, select { width: 100%; font: 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+textarea { min-height: 110px; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.row > div { flex: 1 1 200px; }
+.ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.ex button { border: 1px dashed var(--line); background: transparent; color: var(--accent); border-radius: 6px; padding: 3px 8px; cursor: pointer; font: 13px ui-monospace, monospace; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-top: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.err { color: var(--bad); margin-top: 12px; font-weight: 600; }
+.warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin-top: 12px; }
+.yes { color: var(--ok); font-weight: 700; } .no { color: var(--bad); font-weight: 700; }
+.scroll { overflow-x: auto; margin-top: 14px; }
+table { border-collapse: collapse; font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+th, td { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+tr.hl td { color: var(--accent); font-weight: 700; }
+.bits { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 14px; font: 12px ui-monospace, monospace; }
+.bits span { width: 20px; text-align: center; padding: 3px 0; border-radius: 3px; color: #fff; }
+.bits span.n { background: var(--net); } .bits span.h { background: var(--host); }
+.bits i { width: 8px; }
+.legend { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.legend b.n { color: var(--net); } .legend b.h { color: var(--host); }
+pre.steps { background: var(--code-bg); border-radius: 8px; padding: 12px; overflow-x: auto; font: 13px/1.6 ui-monospace, monospace; margin-top: 14px; }
+.lbl { display: block; font-weight: 600; margin: 0 0 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; margin: 0; }
+.chips input { width: auto; margin: 0; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 14px; background: var(--bg); }
+.qmeta { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+.q { font-size: 17px; white-space: pre-line; margin: 0 0 12px; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions button, .choices button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.actions button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+footer a { color: var(--accent); }
+.guide h3 { margin: 18px 0 6px; font-size: 16px; }
+.guide p, .guide li { max-width: 75ch; }
+.guide code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Subnet Calculator</h1>
+<p class="sub">Every subnetting task in one page, plus endless practice with worked answers. Recalculates as you type and works offline.</p>
+<nav id="tabs"></nav>
+
+<section id="t-info" data-tab="Calculator">
+  <label for="info-in">IP with prefix, mask or wildcard</label>
+  <input id="info-in" value="192.168.1.130/26" autocomplete="off" spellcheck="false">
+  <p class="hint">Type only a mask (<code>/27</code> or <code>255.255.255.224</code>) to see everything that mask gives you. Accepts <code>10.0.0.5/24</code>, <code>10.0.0.5 255.255.255.0</code>, <code>10.0.0.5/0.0.0.255</code> (wildcard), or IPv6 like <code>2001:db8::1/64</code>.</p>
+  <div class="ex" data-for="info-in"><button>192.168.1.130/26</button><button>/27</button><button>255.255.240.0</button><button>172.16.45.200 255.255.240.0</button><button>10.1.2.3/8</button><button>10.10.10.1/30</button><button>192.168.1.255/23</button><button>2001:db8:abcd::1/48</button></div>
+  <div id="info-out"></div>
+</section>
+
+<section id="t-hosts" data-tab="Hosts → size" hidden>
+  <div class="row">
+    <div><label for="h-n">Devices (clients)</label><input id="h-n" type="number" min="1" value="500"></div>
+    <div><label for="h-g">Growth %</label><input id="h-g" type="number" min="0" value="20"></div>
+    <div><label for="h-gw">Gateway IPs to reserve</label><input id="h-gw" type="number" min="0" value="1"></div>
+  </div>
+  <p class="hint">Answers "how big must the subnet be for N devices?". Network and broadcast addresses are already accounted for.</p>
+  <div id="hosts-out"></div>
+</section>
+
+<section id="t-split" data-tab="Split" hidden>
+  <div class="row">
+    <div><label for="s-net">Network to split</label><input id="s-net" value="10.0.0.0/24" spellcheck="false"></div>
+    <div><label for="s-mode">Split by</label><select id="s-mode"><option value="count">number of subnets</option><option value="hosts">hosts per subnet</option><option value="both">subnets AND hosts each</option><option value="prefix">new prefix</option></select></div>
+    <div><label for="s-val">Value</label><input id="s-val" type="number" min="1" value="6"></div>
+    <div id="s-val2-box" hidden><label for="s-val2">Hosts per subnet</label><input id="s-val2" type="number" min="1" value="25"></div>
+  </div>
+  <p class="hint">Equal-size subnets (FLSM). Classic exam question: "split 192.168.1.0/24 into 6 subnets".</p>
+  <div class="ex" data-split><button data-v="192.168.1.0/24|count|6">/24 into 6</button><button data-v="172.16.0.0/16|hosts|500">/16, 500 hosts each</button><button data-v="10.0.0.0/8|prefix|16">10/8 into /16 sites</button><button data-v="192.168.1.0/24|both|5|25">5 subnets AND 25 hosts</button><button data-v="2001:db8:acad::/48|prefix|64">IPv6 /48 into /64s</button></div>
+  <div id="split-out"></div>
+</section>
+
+<section id="t-vlsm" data-tab="VLSM" hidden>
+  <label for="v-net">Parent network</label>
+  <input id="v-net" value="192.168.10.0/24" spellcheck="false">
+  <label for="v-needs" style="margin-top:12px">Needs: one per line, <code>Name = hosts</code></label>
+  <textarea id="v-needs" spellcheck="false">Sales = 100
+HR = 50
+IT = 20
+WAN1 = 2
+WAN2 = 2</textarea>
+  <p class="hint">Allocates largest first so every block stays aligned. Shows waste and what is still free.</p>
+  <div id="vlsm-out"></div>
+</section>
+
+<section id="t-plan" data-tab="VLAN plan" hidden>
+  <label for="pl-in">Network design: indent = "inside". <code>hosts=N</code> makes a VLAN (gateway added for you), <code>vlan=ID</code>, <code>/N</code> fixes a size</label>
+  <textarea id="pl-in" spellcheck="false" style="min-height:300px"># Indent = "inside". A line with hosts= is a VLAN; a line with children is a group.
+# Options: hosts=N (devices, the gateway is added for you), vlan=ID, /N (fixed size)
+10.0.0.0/16 Campus
+  HQ
+    Users     vlan=10 hosts=400
+    Voice     vlan=20 hosts=200
+    Servers   vlan=30 hosts=50
+    Mgmt      vlan=99 hosts=20
+    WiFi-Guest vlan=50 hosts=300
+  Branch-1 /20
+    Users     vlan=110 hosts=100
+    Voice     vlan=120 hosts=50
+    Mgmt      vlan=199 hosts=10
+  WAN-links
+    HQ-B1     hosts=1
+    HQ-ISP    hosts=1
+</textarea>
+  <div class="row" style="margin-top:12px">
+    <div><label for="pl-g">Growth % on every VLAN</label><input id="pl-g" type="number" min="0" value="0"></div>
+    <div><label for="pl-cfg"><input id="pl-cfg" type="checkbox" style="width:auto"> Show Cisco VLAN / SVI / DHCP config</label></div>
+  </div>
+  <p class="hint">Groups can hold groups (company → site → building → VLANs). Each group gets one aligned block, so it summarises to a single route. Terminal: <code>subnet plan file.txt --config</code>.</p>
+  <div id="plan-out"></div>
+</section>
+
+<section id="t-sum" data-tab="Summarize" hidden>
+  <label for="sum-in">Networks, one per line (or separated by spaces/commas)</label>
+  <textarea id="sum-in" spellcheck="false">192.168.0.0/24
+192.168.1.0/24
+192.168.2.0/24
+192.168.3.0/24</textarea>
+  <p class="hint">Gives the single summary (supernet) route and the exact minimal set of blocks.</p>
+  <div id="sum-out"></div>
+</section>
+
+<section id="t-range" data-tab="Range → CIDR" hidden>
+  <div class="row">
+    <div><label for="r-a">Start IP</label><input id="r-a" value="10.0.0.5" spellcheck="false"></div>
+    <div><label for="r-b">End IP</label><input id="r-b" value="10.0.0.40" spellcheck="false"></div>
+  </div>
+  <p class="hint">Turns a scope like "10.0.0.5 - 10.0.0.40" into CIDR blocks that tools accept.</p>
+  <div id="range-out"></div>
+</section>
+
+<section id="t-check" data-tab="Check" hidden>
+  <label for="c-a">Is this IP …</label><input id="c-a" value="10.0.0.70" spellcheck="false">
+  <label for="c-b" style="margin-top:12px">… inside this network? (or: in the same subnet as this IP, with the mask below)</label>
+  <input id="c-b" value="10.0.0.64/26" spellcheck="false">
+  <label for="c-m" style="margin-top:12px">Mask (only when the second box is a plain IP)</label>
+  <input id="c-m" value="" placeholder="/26 or 255.255.255.192" spellcheck="false">
+  <div id="check-out"></div>
+</section>
+
+<section id="t-conv" data-tab="Convert" hidden>
+  <label for="cv-in">Value: IPv4, IPv6, hex (0x..), binary (0b.. or dotted octets), decimal, or MAC</label>
+  <input id="cv-in" value="2001:db8:acad:1::1" spellcheck="false">
+  <div class="ex" data-for="cv-in"><button>2001:db8:acad:1::1</button><button>fe80::21a:2bff:fe3c:4d5e</button><button>192.168.1.1</button><button>11000000.10101000.00000001.00000001</button><button>0x2001</button><button>0b11110000</button><button>8193</button><button>00:1a:2b:3c:4d:5e</button></div>
+  <label for="cv-pfx">IPv6 /64 prefix for EUI-64 (only for a MAC)</label>
+  <input id="cv-pfx" value="2001:db8:acad:1::/64" spellcheck="false">
+  <div id="conv-out"></div>
+</section>
+
+<section id="t-practice" data-tab="Practice" hidden>
+  <div class="row">
+    <div style="flex:3 1 320px"><span class="lbl">Topics</span><div id="pr-topics" class="chips"></div></div>
+    <div><label for="pr-level">Difficulty</label><select id="pr-level"><option value="easy">Easy: class C, /24-/30</option><option value="medium" selected>Medium: private ranges, /16-/30</option><option value="hard">Hard: any address, /8-/30</option></select></div>
+  </div>
+  <div class="card">
+    <p class="qmeta" id="pr-meta"></p>
+    <p class="q" id="pr-q"></p>
+    <div id="pr-ans"></div>
+    <div class="actions"><button id="pr-check" class="primary">Check</button><button id="pr-show">Show answer</button><button id="pr-next">Next question</button></div>
+    <div id="pr-fb" aria-live="polite"></div>
+  </div>
+  <p class="hint" id="pr-score"></p>
+</section>
+
+<section id="t-table" data-tab="Cheat table" hidden>
+  <p class="hint">Every IPv4 prefix. Usable = addresses minus network and broadcast (/31 and /32 are special).</p>
+  <div id="table-out" class="scroll"></div>
+</section>
+
+<section id="t-guide" data-tab="Quick guide" class="guide" hidden>
+  <h3>Read the result</h3>
+  <ul>
+    <li><b>Network address</b>: first address, names the subnet. Not usable by a host.</li>
+    <li><b>Broadcast</b>: last address, reaches every host. Not usable by a host.</li>
+    <li><b>Usable hosts</b> = 2<sup>host bits</sup> − 2. <b>Clients</b> = usable − 1 (the gateway takes one).</li>
+    <li><b>The minus two</b>: hosts = 2<sup>h</sup> − 2 because the network and broadcast addresses are taken. /31 (links) and /32 (one host) are the exceptions.</li>
+    <li><b>Old subnet rule</b>: very old exams use 2<sup>b</sup> − 2 subnets (no <code>ip subnet-zero</code>). Modern answer: 2<sup>b</sup>.</li>
+    <li><b>Wildcard</b> = inverse of the mask. Cisco ACLs and OSPF use it.</li>
+    <li><b>Borrowed bits</b>: bits taken from the classful default. 2<sup>borrowed</sup> = number of subnets.</li>
+  </ul>
+  <h3>By hand in 4 steps (magic number)</h3>
+  <ol>
+    <li>Find the interesting octet: where the mask is neither 255 nor 0.</li>
+    <li>Block size = 256 − that mask octet.</li>
+    <li>Network = the largest multiple of the block size ≤ the IP octet. Later octets are 0.</li>
+    <li>Broadcast = next network − 1. Later octets are 255.</li>
+  </ol>
+  <h3>Which size for which network</h3>
+  <ul>
+    <li><b>/30 or /31</b>: router-to-router links. <b>/32</b>: loopbacks, single-host rules.</li>
+    <li><b>/24</b>: the standard VLAN (254 hosts). <b>/23–/22</b>: big Wi-Fi. Avoid flat VLANs bigger than /22.</li>
+    <li><b>Small office</b>: one 192.168.x.0/24, split into user, guest, IoT and server VLANs.</li>
+    <li><b>Medium company</b>: 172.16.0.0/12 or a 10.x.0.0/16 per site, a /24 per VLAN.</li>
+    <li><b>Large enterprise</b>: 10.0.0.0/8 plan, a /16 per region or site, a /24 per VLAN, /31 links, /32 loopbacks.</li>
+    <li>Bigger company = smaller prefix number for the whole plan, but the VLANs stay around /24.</li>
+  </ul>
+  <p>Want to drill it? Open <b>Practice</b>: endless random questions on every topic here, each with a worked answer.</p>
+</section>
+<footer>Built by Lujain Momani · <a href="https://github.com/laj-22/subnet-calculator">Source and terminal version on GitHub</a> · all calculation runs in your browser, nothing is sent anywhere.</footer>
+</div>
+
+<script id="core">
+// Pure subnet maths, no DOM. Tested against Python's ipaddress by test_subnet.py.
+const Subnet = (() => {
+  const MAX = 2 ** 32;
+  const fmt = n => n.toLocaleString("en-US");
+
+  function parseV4(s) {
+    const parts = String(s).trim().split(".");
+    if (parts.length !== 4 || !parts.every(o => /^\d{1,3}$/.test(o) && +o <= 255))
+      throw new Error(`"${s}" is not a valid IPv4 address`);
+    return parts.reduce((n, o) => n * 256 + +o, 0);
+  }
+  const v4 = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+  const maskOf = p => (p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0);
+
+  function prefixOfMask(m) {
+    for (const cand of [m, (~m) >>> 0]) {           // netmask first, then wildcard (like Python)
+      const p = Math.clz32((~cand) >>> 0);
+      if (maskOf(p) === cand) return p;
+    }
+    throw new Error(`"${v4(m)}" is not a valid mask`);
+  }
+
+  function parseIface(text) {
+    const t = String(text).trim().replace(/\s+/g, " ");
+    if (!t) throw new Error("Enter an address");
+    let [ip, rest] = t.includes("/") ? t.split("/", 2) : t.split(" ", 2);
+    ip = ip.trim();
+    rest = rest === undefined ? undefined : rest.trim().replace(/^\//, "");
+    if (ip.includes(":")) return { v: 6, ...parseV6Iface(ip, rest) };
+    const n = parseV4(ip);
+    let p = 32;
+    if (rest !== undefined && rest !== "") {
+      if (/^\d{1,2}$/.test(rest) && +rest <= 32) p = +rest;
+      else if (rest.includes(".")) p = prefixOfMask(parseV4(rest));
+      else throw new Error(`"${rest}" is not a prefix (0-32) or mask`);
+    }
+    return { v: 4, ip: n, p };
+  }
+
+  function net4(ip, p) {
+    const size = 2 ** (32 - p);
+    const net = (ip & maskOf(p)) >>> 0;
+    return { net, p, size, bc: net + size - 1 };
+  }
+  const usable = p => (p >= 31 ? 2 ** (32 - p) : 2 ** (32 - p) - 2);
+  const hostRange = (net, p) => (p >= 31 ? [net, net + 2 ** (32 - p) - 1] : [net + 1, net + 2 ** (32 - p) - 2]);
+  const cidr = (net, p) => `${v4(net)}/${p}`;
+
+  function parseNet(text) {
+    const i = parseIface(text);
+    if (i.v !== 4) throw new Error("This tab is IPv4 only");
+    return net4(i.ip, i.p);
+  }
+
+  const SPECIAL = [
+    ["0.0.0.0/8", '"This" network (not routable)'],
+    ["10.0.0.0/8", "Private (RFC 1918), the big enterprise block"],
+    ["100.64.0.0/10", "Carrier-grade NAT (RFC 6598), ISP side"],
+    ["127.0.0.0/8", "Loopback (this machine)"],
+    ["169.254.0.0/16", "Link-local / APIPA: the host got no DHCP lease"],
+    ["172.16.0.0/12", "Private (RFC 1918), 172.16.0.0 - 172.31.255.255"],
+    ["192.0.2.0/24", "Documentation (TEST-NET-1)"],
+    ["192.168.0.0/16", "Private (RFC 1918), home / small office block"],
+    ["198.18.0.0/15", "Benchmarking (RFC 2544)"],
+    ["198.51.100.0/24", "Documentation (TEST-NET-2)"],
+    ["203.0.113.0/24", "Documentation (TEST-NET-3)"],
+    ["224.0.0.0/4", "Multicast (class D)"],
+    ["240.0.0.0/4", "Reserved (class E)"],
+    ["255.255.255.255/32", "Limited broadcast"],
+  ].map(([c, d]) => { const [a, p] = c.split("/"); return { net: parseV4(a), p: +p, d }; });
+
+  function classify(net, p) {
+    const within = (n, q, s) => q >= s.p && ((n & maskOf(s.p)) >>> 0) === s.net;
+    const inside = SPECIAL.filter(s => within(net, p, s));
+    if (inside.length) return inside.reduce((a, b) => (b.p > a.p ? b : a)).d;
+    if (SPECIAL.some(s => s.p >= p && ((s.net & maskOf(p)) >>> 0) === net)) return "Mixed: spans public and special ranges";
+    return "Public";
+  }
+
+  function ipClass(ip) {
+    const o = ip >>> 24;
+    if (o < 128) return ["A", 8];
+    if (o < 192) return ["B", 16];
+    if (o < 224) return ["C", 24];
+    if (o < 240) return ["D (multicast)", null];
+    return ["E (reserved)", null];
+  }
+
+  const USES = [
+    [32, "Single host: loopback, host route, firewall rule for one IP"],
+    [31, "Point-to-point router link (RFC 3021, both IPs usable)"],
+    [30, "Point-to-point WAN link, classic style (2 hosts)"],
+    [29, "Tiny segment: ISP static block, small DMZ, a few servers"],
+    [28, "Small segment: server group, printers, out-of-band management"],
+    [27, "Small team VLAN or small office (up to 30 devices)"],
+    [26, "Department VLAN (up to 62 devices)"],
+    [25, "Large department or floor (up to 126 devices)"],
+    [24, "Standard LAN/VLAN, the everyday default (254 devices)"],
+    [23, "Big VLAN or floor Wi-Fi (510 devices)"],
+    [22, "Large Wi-Fi / building (1,022 devices), about the largest sane flat VLAN"],
+    [20, "Building or small site block, carved into /24 VLANs"],
+    [16, "Site, campus or cloud VPC (AWS default VPC is a /16), carved into /24s"],
+    [12, "Region or large organisation (172.16.0.0/12 = all of the medium private range)"],
+    [8, "Whole-enterprise plan (10.0.0.0/8): /16 per region or site, /24 per VLAN"],
+    [0, "ISP / registry allocation scale, never one network"],
+  ];
+  const typicalUse = p => USES.find(([lim]) => p >= lim)[1];
+
+  function hostsToPrefix(n) {
+    if (!(n >= 1)) throw new Error("Hosts must be 1 or more");
+    for (let h = 2; h <= 32; h++) if (2 ** h - 2 >= n) return 32 - h;
+    throw new Error(`${fmt(n)} hosts do not fit in IPv4`);
+  }
+
+  function info(ip, p) {
+    const { net, size, bc } = net4(ip, p);
+    const [first, last] = hostRange(net, p);
+    const [cls, def] = ipClass(ip);
+    let classText, borrowed = null, index = null;
+    if (def === null) classText = cls;
+    else if (p === def) classText = `${cls} (default /${def}): classful network, not subnetted`;
+    else if (p > def) {
+      borrowed = p - def;
+      index = Math.floor(net / size) % 2 ** borrowed + 1;
+      classText = `${cls} (default /${def}): ${borrowed} bits borrowed -> ${fmt(2 ** borrowed)} subnets of /${p}, this is #${fmt(index)}` +
+        (borrowed >= 2 ? ` (old 2^n-2 rule: ${fmt(2 ** borrowed - 2)})` : "");
+    } else classText = `${cls} (default /${def}): /${p} is a supernet of ${fmt(2 ** (def - p))} class ${cls} networks`;
+    let note = null;
+    if (size > 2 && ip === net) note = `${v4(ip)} is the network address, not a usable host`;
+    else if (size > 2 && ip === bc) note = `${v4(ip)} is the broadcast address, not a usable host`;
+    return {
+      network: cidr(net, p), netAddr: v4(net), mask: v4(maskOf(p)), wildcard: v4((~maskOf(p)) >>> 0),
+      first: v4(first), last: v4(last), broadcast: p < 31 ? v4(bc) : null, total: size, usable: usable(p),
+      clients: p <= 30 ? usable(p) - 1 : null, cls, classText, borrowed, index,
+      type: classify(net, p), use: typicalUse(p), note,
+      prev: p === 0 || net === 0 ? null : cidr(net - size, p),
+      next: p === 0 || bc === MAX - 1 ? null : cidr(bc + 1, p),
+      bits: ip.toString(2).padStart(32, "0"), hex: ip.toString(16).toUpperCase().padStart(8, "0"),
+    };
+  }
+
+  function explain(ip, p) {
+    const ipo = v4(ip).split(".").map(Number), mo = v4(maskOf(p)).split(".").map(Number);
+    const { net, bc } = net4(ip, p);
+    const [first, last] = hostRange(net, p);
+    const out = [`Find network, broadcast and hosts for ${v4(ip)}/${p} by hand:`, "",
+      `1. /${p} means ${p} ones in the mask -> ${v4(maskOf(p))}`];
+    let block = null;
+    if (p % 8 === 0) {
+      out.push(`2. /${p} lands on an octet boundary: keep the first ${p / 8} octet(s) of the IP, zero the rest for the network, 255 them for the broadcast.`);
+    } else {
+      const i = Math.floor(p / 8), bits = p - 8 * i;
+      block = 256 - mo[i];
+      const netO = Math.floor(ipo[i] / block) * block;
+      const starts = []; for (let s = 0; s < 256; s += block) starts.push(s);
+      const shown = starts.length <= 16 ? starts.join(", ") : `${starts.slice(0, 6).join(", ")}, ... ${starts.slice(-2).join(", ")}`;
+      const parts = []; for (let b = 0; b < bits; b++) parts.push(2 ** (7 - b));
+      out.push(
+        `2. Interesting octet = octet ${i + 1} (mask ${mo[i]} there; ${bits} bits of the prefix fall in it: ${parts.join(" + ")} = ${mo[i]})`,
+        `3. Block size (magic number) = 256 - ${mo[i]} = ${block}`,
+        `   Subnets start at: ${shown}`,
+        `4. The IP has ${ipo[i]} in octet ${i + 1}; ${ipo[i]} / ${block} = ${Math.floor(ipo[i] / block)} (drop the remainder), x ${block} = ${netO} -> this subnet runs ${netO} to ${netO + block - 1} in that octet`,
+        "   Octets after it: 0 for the network, 255 for the broadcast.");
+    }
+    const h = 32 - p;
+    out.push(`${p % 8 ? 5 : 3}. Host bits = 32 - ${p} = ${h} -> 2^${h} = ${fmt(2 ** h)} addresses` +
+      (h >= 2 ? `, minus network and broadcast = ${fmt(2 ** h - 2)} usable` : " (RFC 3021: all usable, no broadcast)"),
+      "", `Network   ${v4(net)}`, `Broadcast ${v4(bc)}`, `Hosts     ${v4(first)} - ${v4(last)}  (${fmt(usable(p))} usable)`);
+    return { text: out.join("\n"), block, network: v4(net), broadcast: v4(bc) };
+  }
+
+  function hostsPlan(n, growth = 0, gateways = 1) {
+    if (growth < 0 || gateways < 0) throw new Error("Growth and gateways cannot be negative");
+    const need = Math.ceil(n * (1 + growth / 100)) + gateways;
+    const p = hostsToPrefix(need);
+    return { need, p, mask: v4(maskOf(p)), usable: usable(p), spare: usable(p) - need, fill: need / usable(p),
+      bigger: p > 0 ? { p: p - 1, usable: usable(p - 1) } : null, use: typicalUse(p) };
+  }
+
+  const bitsFor = n => { let b = 0; while (2 ** b < n) b++; return b; };
+  function hostsToPrefixMax(n, max) {
+    if (!(n >= 1)) throw new Error("Hosts must be 1 or more");
+    for (let h = 2; h <= max; h++) if (2 ** h - 2 >= n) return max - h;
+    throw new Error(`${fmt(n)} hosts do not fit`);
+  }
+  function choosePrefix(p, max, mode, value, value2) {
+    if (!(value >= (mode === "prefix" ? 0 : 1))) throw new Error("Enter a positive value");
+    if (mode === "count") { const b = bitsFor(value); return [p + b, `${fmt(value)} subnets need ${b} borrowed bits (2^${b} = ${fmt(2 ** b)})`]; }
+    if (mode === "hosts") { const np = hostsToPrefixMax(value, max); return [np, `${fmt(value)} hosts per subnet need /${np}`]; }
+    if (mode === "both") {
+      if (!(value2 >= 1)) throw new Error("Enter the hosts per subnet too");
+      const lo = p + bitsFor(value), hi = hostsToPrefixMax(value2, max);
+      if (lo > hi) throw new Error(`Impossible: ${fmt(value)} subnets need /${lo} or longer, but ${fmt(value2)} hosts need /${hi} or shorter. Use a bigger network.`);
+      return [lo, `${fmt(value)} subnets need /${lo}+, ${fmt(value2)} hosts need /${hi} or less: any mask /${lo} to /${hi} works; using /${lo} (most hosts per subnet)`];
+    }
+    return [value, `/${value} requested`];
+  }
+  function split(netText, mode, value, limit = 256, value2) {
+    const x = parseIface(netText);
+    if (x.v === 6) return split6(x, mode, value, limit, value2);
+    const { net, p } = net4(x.ip, x.p);
+    const [np, why] = choosePrefix(p, 32, mode, value, value2);
+    if (!(np >= p && np <= 32)) throw new Error(`/${np} does not fit inside ${cidr(net, p)} (${why})`);
+    const total = 2 ** (np - p), size = 2 ** (32 - np), rows = [];
+    for (let i = 0; i < Math.min(total, limit); i++) {
+      const s = net + i * size, [f, l] = hostRange(s, np);
+      rows.push({ subnet: cidr(s, np), first: v4(f), last: v4(l), broadcast: np < 31 ? v4(s + size - 1) : null, usable: usable(np) });
+    }
+    return { parent: cidr(net, p), np, total, size, usable: usable(np), mask: v4(maskOf(np)), why, rows };
+  }
+  function split6(x, mode, value, limit, value2) {
+    const p = x.p, net = x.ip & mask6(p);
+    const [np, why] = choosePrefix(p, 128, mode, value, value2);
+    if (!(np >= p && np <= 128)) throw new Error(`/${np} does not fit inside ${v6(net)}/${p} (${why})`);
+    const total = 1n << BigInt(np - p), size = 1n << BigInt(128 - np), rows = [];
+    for (let i = 0n; i < total && i < BigInt(limit); i++) {
+      const s = net + i * size;
+      rows.push({ subnet: `${v6(s)}/${np}`, first: v6(s), last: v6(s + size - 1n), broadcast: null, usable: size.toLocaleString("en-US") });
+    }
+    return { parent: `${v6(net)}/${p}`, np, total: Number(total) <= Number.MAX_SAFE_INTEGER ? Number(total) : total.toLocaleString("en-US"),
+      size: size.toLocaleString("en-US"), usable: size.toLocaleString("en-US"), mask: null, why, rows, v6: true };
+  }
+
+  function maskInfo(p) {
+    const h = 32 - p, m = maskOf(p), mo = v4(m).split(".").map(Number);
+    const r = { p, mask: v4(m), wildcard: v4((~m) >>> 0), bits: m.toString(2).padStart(32, "0"), h, total: 2 ** h,
+      usable: usable(p), clients: h >= 2 ? 2 ** h - 3 : null, use: typicalUse(p), block: null, octet: null, starts: [], classes: [] };
+    if (p % 8) { r.octet = Math.floor(p / 8) + 1; r.block = 256 - mo[r.octet - 1]; for (let s = 0; s < 256; s += r.block) r.starts.push(s); }
+    for (const [cls, def] of [["A", 8], ["B", 16], ["C", 24]]) {
+      const b = p - def;
+      r.classes.push(b < 0 ? { cls, def, borrowed: null, supernet: 2 ** -b } : { cls, def, borrowed: b, subnets: 2 ** b, old: b >= 2 ? 2 ** b - 2 : null });
+    }
+    return r;
+  }
+  function parseMaskOnly(text) {
+    const t = String(text).trim();
+    if (/^\/\d{1,2}$/.test(t) && +t.slice(1) <= 32) return +t.slice(1);
+    if (/^255\./.test(t) && !t.includes("/") && !t.includes(" ")) { try { const m = parseV4(t); const p = Math.clz32((~m) >>> 0); if (maskOf(p) === m) return p; } catch (e) {} }
+    return null;
+  }
+
+  const nib = (n, bits) => n.toString(2).padStart(bits, "0").match(/.{4}/g).join(" ");
+  function eui64(macText, prefixText) {
+    const d = String(macText).trim().toLowerCase().replace(/[:\-.\s]/g, "");
+    if (!/^[0-9a-f]{12}$/.test(d)) throw new Error(`"${macText}" is not a MAC address`);
+    const b = d.match(/../g).map(x => parseInt(x, 16)), f0 = b[0] ^ 2;
+    const eui = [f0, b[1], b[2], 0xff, 0xfe, b[3], b[4], b[5]];
+    const iid = eui.reduce((n, x) => (n << 8n) | BigInt(x), 0n);
+    const hx = a => a.map(x => x.toString(16).padStart(2, "0")).join(":");
+    const r = { mac: hx(b), halves: [hx(b.slice(0, 3)), hx(b.slice(3))], inserted: `${hx(b.slice(0, 3))}:ff:fe:${hx(b.slice(3))}`,
+      flip: [b[0].toString(16).padStart(2, "0"), b[0].toString(2).padStart(8, "0"), f0.toString(2).padStart(8, "0"), f0.toString(16).padStart(2, "0")],
+      iid: v6(iid).replace(/^::/, ""), linkLocal: v6((0xfe80n << 112n) | iid), address: null };
+    if (prefixText && prefixText.trim()) {
+      const x = parseIface(prefixText);
+      if (x.v !== 6 || x.p > 64) throw new Error("EUI-64 needs an IPv6 prefix of /64 or shorter, e.g. 2001:db8:acad:1::/64");
+      r.address = v6((x.ip & mask6(64)) | iid);
+    }
+    return r;
+  }
+  function convert(text) {
+    let t = String(text).trim().toLowerCase().replace(/_/g, "");
+    if (!t) throw new Error("Enter a value");
+    if (/^([0-9a-f]{2}[:\-]){5}[0-9a-f]{2}$|^([0-9a-f]{4}\.){2}[0-9a-f]{4}$/.test(t)) return { kind: "mac", eui: eui64(t) };
+    if (t.includes(":")) {
+      const n = parseV6(t.split("/")[0]), hex = [];
+      for (let i = 7; i >= 0; i--) hex.push(Number((n >> BigInt(16 * i)) & 0xffffn));
+      return { kind: "v6", compressed: v6(n), expanded: v6full(n), integer: n.toLocaleString("en-US"), hex: "0x" + n.toString(16).padStart(32, "0"),
+        hextets: hex.map(h => ({ hex: h.toString(16).padStart(4, "0"), short: h.toString(16), dec: h, bin: nib(h, 16) })) };
+    }
+    let parts = t.split(".");
+    if (parts.length === 4 && parts.every(x => /^[01]{8}$/.test(x))) { t = v4(parseInt(parts.join(""), 2)); parts = t.split("."); }
+    if (parts.length === 4) {
+      const n = parseV4(t);
+      return { kind: "v4", ip: v4(n), integer: n, hex: "0x" + n.toString(16).toUpperCase().padStart(8, "0"),
+        bin: n.toString(2).padStart(32, "0").match(/.{8}/g).join("."), type: classify(n, 32),
+        octets: v4(n).split(".").map(o => ({ dec: +o, hex: (+o).toString(16).toUpperCase().padStart(2, "0"), bin: (+o).toString(2).padStart(8, "0") })) };
+    }
+    let n, base; const alts = [];
+    if (/^0x[0-9a-f]+$/.test(t)) { n = BigInt(t); base = "hex"; }
+    else if (/^0b[01 ]+$/.test(t)) { n = BigInt("0b" + t.slice(2).replace(/ /g, "")); base = "binary"; }
+    else if (/^[01 ]{5,}$/.test(t) && t.includes(" ")) { n = BigInt("0b" + t.replace(/ /g, "")); base = "binary"; }
+    else if (/^\d+$/.test(t)) {
+      n = BigInt(t); base = "decimal";
+      alts.push({ label: "If you meant hex", n: BigInt("0x" + t), shown: "0x" + t.toUpperCase() });
+      if (/^[01]+$/.test(t)) alts.push({ label: "If you meant binary", n: BigInt("0b" + t), shown: t });
+    } else if (/^[0-9a-f]+$/.test(t)) { n = BigInt("0x" + t); base = "hex"; }
+    else throw new Error(`Cannot read "${text}": use 192.168.1.1, 2001:db8::1, 0x2001, 0b1010, 8193 or a MAC`);
+    const width = x => Math.max(8, Math.ceil(x.toString(2).length / 4) * 4);
+    const big = x => x.toLocaleString("en-US");
+    return { kind: "num", base, dec: big(n), hex: "0x" + n.toString(16).toUpperCase(), bin: nib(n, width(n)), bitLen: n === 0n ? 0 : n.toString(2).length,
+      asV4: n < 2n ** 32n ? v4(Number(n)) : null, asV6: n >= 2n ** 32n && n < 2n ** 128n ? v6(n) : null,
+      alts: alts.map(a => ({ label: a.label, shown: a.shown, dec: big(a.n), bin: nib(a.n, width(a.n)) })) };
+  }
+
+  function rangeToCidr(a, b) {
+    if (a > b) [a, b] = [b, a];
+    const out = [];
+    while (a <= b) {
+      let size = a === 0 ? MAX : ((a & -a) >>> 0);
+      while (size > b - a + 1) size /= 2;
+      out.push({ net: a, p: 32 - Math.log2(size) });
+      a += size;
+    }
+    return out;
+  }
+
+  function mergeRanges(ranges) {
+    const sorted = ranges.slice().sort((x, y) => x[0] - y[0]), out = [];
+    for (const [s, e] of sorted) {
+      const last = out[out.length - 1];
+      if (last && s <= last[1] + 1) last[1] = Math.max(last[1], e); else out.push([s, e]);
+    }
+    return out;
+  }
+
+  function vlsm(parentText, needs) {
+    const { net, p, bc } = parseNet(parentText);
+    let ptr = net, needsUsed = 0;
+    const plan = needs.map((x, i) => ({ ...x, i })).sort((a, b) => b.hosts - a.hosts || a.i - b.i).map(x => {
+      const np = hostsToPrefix(x.hosts), size = 2 ** (32 - np);
+      ptr = Math.ceil(ptr / size) * size;
+      if (ptr + size - 1 > bc) {
+        throw new Error(`Does not fit: ${x.name} needs /${np} (${fmt(size)} addresses) but ${cidr(net, p)} has ${fmt(2 ** (32 - p) - needsUsed)} addresses left. Use a bigger parent.`);
+      }
+      const s = ptr, [f, l] = hostRange(s, np);
+      ptr += size; needsUsed += size;
+      return { name: x.name, hosts: x.hosts, p: np, subnet: cidr(s, np), first: v4(f), last: v4(l), broadcast: v4(s + size - 1),
+        usable: usable(np), spare: usable(np) - x.hosts, range: [s, s + size - 1] };
+    });
+    const used = plan.reduce((t, x) => t + (x.range[1] - x.range[0] + 1), 0);
+    const free = [];
+    let cur = net;
+    for (const [s, e] of plan.map(x => x.range).sort((x, y) => x[0] - y[0])) { if (s > cur) free.push([cur, s - 1]); cur = e + 1; }
+    if (cur <= bc) free.push([cur, bc]);
+    return { parent: cidr(net, p), plan, used, total: 2 ** (32 - p),
+      free: free.flatMap(([s, e]) => rangeToCidr(s, e)).map(x => cidr(x.net, x.p)) };
+  }
+
+  function summarize(texts) {
+    const nets = texts.map(parseNet);
+    if (!nets.length) throw new Error("Enter at least one network");
+    const lo = Math.min(...nets.map(n => n.net)), hi = Math.max(...nets.map(n => n.bc));
+    let sp = 32;
+    while (sp > 0 && net4(lo, sp).bc < hi) sp--;
+    const sum = net4(lo, sp);
+    const exact = mergeRanges(nets.map(n => [n.net, n.bc])).flatMap(([s, e]) => rangeToCidr(s, e));
+    const covered = exact.reduce((t, x) => t + 2 ** (32 - x.p), 0);
+    return { summary: cidr(sum.net, sp), mask: v4(maskOf(sp)), exact: exact.map(x => cidr(x.net, x.p)), extra: sum.size - covered };
+  }
+
+  function check(a, b, m) {
+    const ip = parseV4(a);
+    if (b.includes("/") && !m) {
+      const n = parseNet(b), inside = ((ip & maskOf(n.p)) >>> 0) === n.net;
+      let note = "";
+      if (inside && n.size > 2 && ip === n.net) note = "but it is the network address, not usable";
+      if (inside && n.size > 2 && ip === n.bc) note = "but it is the broadcast address, not usable";
+      return { mode: "in", ip: v4(ip), network: cidr(n.net, n.p), inside, note };
+    }
+    if (!m) throw new Error("Give a network like 10.0.0.0/24, or a second IP plus a mask");
+    const x = parseIface(`${a}/${m.replace(/^\//, "")}`), y = parseIface(`${b}/${m.replace(/^\//, "")}`);
+    const nx = net4(x.ip, x.p), ny = net4(y.ip, y.p);
+    return { mode: "same", a: v4(x.ip), b: v4(y.ip), na: cidr(nx.net, x.p), nb: cidr(ny.net, y.p), same: nx.net === ny.net };
+  }
+
+  function table() {
+    const rows = [];
+    for (let p = 0; p <= 32; p++) rows.push({ p, mask: v4(maskOf(p)), wildcard: v4((~maskOf(p)) >>> 0), total: 2 ** (32 - p), usable: usable(p), use: typicalUse(p) });
+    return rows;
+  }
+
+  // ---- IPv6 (info only) ----
+  function parseV6(s) {
+    let t = s.trim().toLowerCase();
+    const v4tail = t.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+    if (v4tail) { const n = parseV4(v4tail[2]); t = v4tail[1] + (n >>> 16).toString(16) + ":" + (n & 0xffff).toString(16); }
+    const halves = t.split("::");
+    if (halves.length > 2) throw new Error(`"${s}" is not a valid IPv6 address`);
+    const grab = h => (h === "" ? [] : h.split(":"));
+    const left = grab(halves[0]), right = halves.length === 2 ? grab(halves[1]) : [];
+    const fill = halves.length === 2 ? 8 - left.length - right.length : 0;
+    const groups = [...left, ...Array(Math.max(fill, 0)).fill("0"), ...right];
+    if (groups.length !== 8 || (halves.length === 2 && fill < 1) || !groups.every(g => /^[0-9a-f]{1,4}$/.test(g)))
+      throw new Error(`"${s}" is not a valid IPv6 address`);
+    return groups.reduce((n, g) => (n << 16n) | BigInt(parseInt(g, 16)), 0n);
+  }
+  function v6(n) {
+    if (n >> 32n === 0xffffn) return `::ffff:${v4(Number(n & 0xffffffffn))}`;  // IPv4-mapped, shown like Python
+    const g = []; for (let i = 7; i >= 0; i--) g.push(Number((n >> BigInt(16 * i)) & 0xffffn).toString(16));
+    let best = [-1, 0], cur = [-1, 0];
+    g.forEach((x, i) => {
+      if (x === "0") { if (cur[0] < 0) cur = [i, 0]; cur[1]++; if (cur[1] > best[1]) best = [...cur]; } else cur = [-1, 0];
+    });
+    if (best[1] < 2) return g.join(":");
+    return `${g.slice(0, best[0]).join(":")}::${g.slice(best[0] + best[1]).join(":")}`;
+  }
+  const v6full = n => n.toString(16).padStart(32, "0").match(/.{4}/g).join(":");
+  const mask6 = p => (p === 0 ? 0n : ((1n << 128n) - 1n) ^ ((1n << BigInt(128 - p)) - 1n));
+  function parseV6Iface(ip, rest) {
+    const n = parseV6(ip);
+    let p = 128;
+    if (rest !== undefined && rest !== "") {
+      if (!/^\d{1,3}$/.test(rest) || +rest > 128) throw new Error(`"${rest}" is not an IPv6 prefix (0-128)`);
+      p = +rest;
+    }
+    return { ip: n, p };
+  }
+  const SPECIAL6 = [["::/128", "Unspecified"], ["::1/128", "Loopback"], ["::ffff:0:0/96", "IPv4-mapped"], ["64:ff9b::/96", "NAT64"],
+    ["2000::/3", "Global unicast (public)"], ["2001:db8::/32", "Documentation"], ["fc00::/7", "Unique local (private, like RFC 1918)"],
+    ["fe80::/10", "Link-local"], ["ff00::/8", "Multicast"]].map(([c, d]) => { const [a, p] = c.split("/"); return { net: parseV6(a), p: +p, d }; });
+  const USES6 = { 128: "Single host / loopback", 127: "Point-to-point link (RFC 6164)", 64: "Standard LAN/VLAN, always /64 (SLAAC needs it)",
+    56: "Home or small site from an ISP (256 x /64)", 48: "Enterprise site (65,536 x /64)", 32: "ISP / large organisation allocation" };
+  function info6(ip, p) {
+    const net = ip & mask6(p), last = net | (((1n << 128n) - 1n) ^ mask6(p));
+    const inside = SPECIAL6.filter(s => p >= s.p && (net & mask6(s.p)) === s.net);
+    let type = inside.length ? inside.reduce((a, b) => (b.p > a.p ? b : a)).d
+      : SPECIAL6.some(s => s.p >= p && (s.net & mask6(p)) === net) ? "Mixed: spans public and special ranges" : "Not in a common IPv6 block";
+    const big = n => n.toLocaleString("en-US");
+    return { network: `${v6(net)}/${p}`, expanded: v6full(net), first: v6(net), last: v6(last),
+      total: p >= 96 ? `2^${128 - p} = ${big(1n << BigInt(128 - p))}` : `2^${128 - p}`,
+      lans: p <= 64 ? big(1n << BigInt(64 - p)) : null, type, use: USES6[p] || "Between the standard sizes /128 /127 /64 /56 /48 /32" };
+  }
+
+
+  // ---- VLAN / nested segmentation plan (same rules as `subnet plan`) ----
+  function parsePlan(text) {
+    let root = null, rootNet = null, stack = [];
+    for (const raw of String(text).split("\n")) {
+      const line = raw.split("#")[0].replace(/\s+$/, "").replace(/\t/g, "    ");
+      if (!line.trim()) continue;
+      const depth = line.length - line.trimStart().length, words = [], attrs = {};
+      for (const tok of line.trim().split(/\s+/)) {
+        const m = tok.match(/^([^=]*)=(.*)$/);
+        if (m) {
+          if (!["hosts", "vlan"].includes(m[1]) || !/^\d+$/.test(m[2])) throw new Error(`Bad option "${tok}" in line "${raw.trim()}" (use hosts=N, vlan=ID)`);
+          attrs[m[1]] = +m[2];
+        } else if (/^\/\d{1,3}$/.test(tok)) attrs.prefix = +tok.slice(1);
+        else words.push(tok);
+      }
+      if (!root) {
+        if (!words.length || !words[0].includes("/") || words[0].includes(":")) throw new Error("First line must start with an IPv4 network like 10.0.0.0/16");
+        const x = parseIface(words[0]), n = net4(x.ip, x.p);
+        if (n.net !== x.ip) throw new Error(`${words[0]} has host bits set; did you mean ${cidr(n.net, n.p)}?`);
+        rootNet = n;
+        root = { name: words.slice(1).join(" ") || cidr(n.net, n.p), depth, prefix: null, hosts: null, vlan: null, children: [], level: 0, parent: null };
+        stack = [root]; continue;
+      }
+      if (depth <= root.depth) throw new Error(`Line "${raw.trim()}" must be indented under the network line`);
+      const node = { name: words.join(" ") || "(unnamed)", depth, hosts: attrs.hosts ?? null, vlan: attrs.vlan ?? null, prefix: attrs.prefix ?? null, children: [] };
+      while (stack[stack.length - 1].depth >= depth) stack.pop();
+      const parent = stack[stack.length - 1];
+      if (parent.hosts !== null) throw new Error(`"${parent.name}" has hosts= so it is a VLAN; it cannot contain "${node.name}"`);
+      node.level = parent.level + 1; node.parent = parent;
+      parent.children.push(node); stack.push(node);
+    }
+    if (!root) throw new Error("Empty plan");
+    return { rootNet, root };
+  }
+  function sizePlan(n, growth) {
+    let need;
+    if (n.children.length) {
+      if (n.hosts !== null) throw new Error(`"${n.name}" has both hosts= and children`);
+      const total = n.children.reduce((t, c) => t + 2 ** (32 - sizePlan(c, growth)), 0);
+      need = 32 - bitsFor(total);
+      if (n.prefix !== null && n.prefix > need) throw new Error(`"${n.name}" is /${n.prefix} but its contents need /${need} (${fmt(total)} addresses). Make it bigger or remove the /${n.prefix}.`);
+    } else if (n.hosts !== null) {
+      if (n.hosts < 1) throw new Error(`"${n.name}": hosts must be 1 or more`);
+      need = hostsToPrefix(Math.ceil(n.hosts * (1 + growth / 100)) + 1);
+      if (n.prefix !== null && n.prefix > need) throw new Error(`"${n.name}" is /${n.prefix} but ${fmt(n.hosts)} devices + gateway need /${need}`);
+    } else if (n.prefix !== null) need = n.prefix;
+    else throw new Error(`"${n.name}" needs hosts=N, a /N size, or lines indented under it`);
+    n.size = n.prefix !== null ? n.prefix : need;
+    if (!(n.size >= 0 && n.size <= 32)) throw new Error(`"${n.name}": /${n.size} is not a valid IPv4 prefix`);
+    return n.size;
+  }
+  function placePlan(n, start) {
+    n.net = start;
+    let ptr = start;
+    for (const c of n.children.map((c, i) => [c, i]).sort((a, b) => a[0].size - b[0].size || a[1] - b[1]).map(x => x[0])) {
+      const block = 2 ** (32 - c.size);
+      ptr = Math.ceil(ptr / block) * block;
+      placePlan(c, ptr); ptr += block;
+    }
+  }
+  function* walkPlan(n) { yield n; for (const c of n.children.slice().sort((a, b) => a.net - b.net || b.size - a.size)) yield* walkPlan(c); }
+  function plan(text, growth = 0) {
+    if (growth < 0) throw new Error("Growth cannot be negative");
+    const { rootNet, root } = parsePlan(text);
+    const need = sizePlan(root, growth);
+    if (need < rootNet.p) throw new Error(`Does not fit: the plan needs /${need} (${fmt(2 ** (32 - need))} addresses) but ${cidr(rootNet.net, rootNet.p)} is /${rootNet.p}. Use a bigger network.`);
+    root.size = rootNet.p;
+    placePlan(root, rootNet.net);
+    const nodes = [...walkPlan(root)], warnings = [], seen = {};
+    for (const n of nodes) {
+      if (n.vlan === null) continue;
+      if (!(n.vlan >= 1 && n.vlan <= 4094)) warnings.push(`VLAN ${n.vlan} (${n.name}): valid IDs are 1-4094 (0 and 4095 are reserved)`);
+      else if (n.vlan === 1) warnings.push(`VLAN 1 (${n.name}): the default VLAN; best practice is to not use it for users or management`);
+      else if (n.vlan >= 1002 && n.vlan <= 1005) warnings.push(`VLAN ${n.vlan} (${n.name}): 1002-1005 are reserved for legacy FDDI/Token Ring`);
+      if (n.vlan in seen) warnings.push(`VLAN ${n.vlan} used twice: ${seen[n.vlan]} and ${n.name} (fine only if they are on different, unconnected switches)`);
+      if (!(n.vlan in seen)) seen[n.vlan] = n.name;
+    }
+    for (const n of nodes) if (!n.children.length && n.hosts !== null && n.size < 22) warnings.push(`${n.name}: /${n.size} is a very large broadcast domain; consider splitting it into several VLANs`);
+    const rows = nodes.map(n => {
+      const size = 2 ** (32 - n.size), r = { name: n.name, level: n.level, vlan: n.vlan, hosts: n.hosts, p: n.size, subnet: cidr(n.net, n.size),
+        kind: n.children.length ? "group" : n.hosts === null ? "reserved" : "vlan", group: n.parent ? n.parent.name : null, groupNet: n.parent ? cidr(n.parent.net, n.parent.size) : null };
+      if (r.kind === "vlan") {
+        const [gw, last] = hostRange(n.net, n.size);
+        r.gateway = v4(gw); r.mask = v4(maskOf(n.size)); r.network = v4(n.net);
+        r.clientFirst = v4(size > 2 ? gw + 1 : gw); r.clientLast = v4(last);
+        r.broadcast = n.size < 31 ? v4(n.net + size - 1) : null;
+        r.clients = usable(n.size) - 1; r.spare = r.clients - n.hosts;
+      } else r.addresses = size;
+      return r;
+    });
+    const free = nodes.filter(n => n.children.length).map(n => {
+      const gaps = []; let cur = n.net; const end = n.net + 2 ** (32 - n.size) - 1;
+      for (const c of n.children.slice().sort((a, b) => a.net - b.net)) { if (c.net > cur) gaps.push([cur, c.net - 1]); cur = c.net + 2 ** (32 - c.size); }
+      if (cur <= end) gaps.push([cur, end]);
+      return { name: n.name, net: cidr(n.net, n.size), free: gaps.flatMap(([a, b]) => rangeToCidr(a, b)).map(x => cidr(x.net, x.p)) };
+    });
+    const used = nodes.filter(n => !n.children.length).reduce((t, n) => t + 2 ** (32 - n.size), 0);
+    return { root: root.name, network: cidr(rootNet.net, rootNet.p), total: 2 ** (32 - rootNet.p), used, rows, free, warnings };
+  }
+  function planConfig(r) {
+    const out = ["! ---- Cisco IOS: VLANs, SVIs (gateways) and DHCP pools ----"];
+    let group = null;
+    for (const x of r.rows) {
+      if (x.kind !== "vlan" || x.vlan === null) continue;
+      if (x.groupNet !== group) { group = x.groupNet; out.push(`! ===== ${x.group} (${x.groupNet}) =====`); }
+      const name = x.name.replace(/[^A-Za-z0-9_]+/g, "-").replace(/^-+|-+$/g, "");
+      out.push(`vlan ${x.vlan}`, ` name ${name}`, `interface Vlan${x.vlan}`, ` description ${x.name} ${x.subnet}`, ` ip address ${x.gateway} ${x.mask}`, " no shutdown",
+        `ip dhcp excluded-address ${x.gateway}`, `ip dhcp pool VLAN${x.vlan}-${name}`, ` network ${x.network} ${x.mask}`, ` default-router ${x.gateway}`, "!");
+    }
+    return out.join("\n");
+  }
+
+  // ---- practice: seeded so every question can be reproduced (and tested) ----
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const TOPICS = {
+    basics: { label: "IPv4 basics", gens: ["network", "broadcast", "first", "last", "hosts", "validhost", "samesubnet"] },
+    masks: { label: "Masks", gens: ["todotted", "tocidr", "wildcard", "blocksize", "needhosts"] },
+    subnetting: { label: "Subnetting & design", gens: ["needsubnets", "nthsubnet", "classful", "summary", "both"] },
+    binhex: { label: "Binary & hex", gens: ["dec2bin", "bin2dec", "hex2dec", "dec2hex"] },
+    ipv6: { label: "IPv6", gens: ["v6compress", "v6expand", "eui64", "v6count", "v6nth"] },
+  };
+  function question(seed, topics = Object.keys(TOPICS), level = "medium") {
+    const r = rng(seed), int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)), pick = a => a[Math.floor(r() * a.length)];
+    const gens = topics.flatMap(t => TOPICS[t].gens);
+    if (!gens.length) throw new Error("Pick at least one topic");
+    const g = pick(gens);
+    const randIP = () => {
+      if (level === "easy") return parseV4(`192.168.${int(0, 255)}.${int(0, 255)}`);
+      if (level === "medium") return pick([() => parseV4(`10.${int(0, 255)}.${int(0, 255)}.${int(0, 255)}`), () => parseV4(`172.${int(16, 31)}.${int(0, 255)}.${int(0, 255)}`),
+        () => parseV4(`192.168.${int(0, 255)}.${int(0, 255)}`)])();
+      let o; do o = int(1, 223); while (o === 127);
+      return parseV4(`${o}.${int(0, 255)}.${int(0, 255)}.${int(0, 255)}`);
+    };
+    const randP = () => (level === "easy" ? int(24, 30) : level === "medium" ? int(16, 30) : int(8, 30));
+    const q = { seed, gen: g, level, topic: Object.keys(TOPICS).find(t => TOPICS[t].gens.includes(g)), params: {} };
+    const traps = [], trap = (v, why) => traps.push({ v: String(v), why });
+    // replace octet i of n with val and fill the later octets (0 or 255)
+    const setOct = (n, i, val, fill) => parseV4(v4(n).split(".").map((o, j) => (j < i ? o : j === i ? val : fill)).join("."));
+    const ipq = (ip, p) => `${v4(ip)}/${p}` + (r() < 0.4 ? ` (mask ${v4(maskOf(p))})` : "");
+    switch (g) {
+      case "network": case "broadcast": case "first": case "last": {
+        const ip = randIP(), p = randP(), n = net4(ip, p), [f, l] = hostRange(n.net, p), e = explain(ip, p);
+        const what = { network: "network address", broadcast: "broadcast address", first: "first usable host", last: "last usable host" }[g];
+        const ans = { network: n.net, broadcast: n.bc, first: f, last: l }[g];
+        const size = n.size, def = ipClass(ip)[1], i = Math.floor(p / 8), mo = v4(maskOf(p)).split(".").map(Number)[i], io = v4(ip).split(".").map(Number)[i];
+        const badBlock = p % 8 && mo ? Math.floor(io / mo) * mo : null;  // used the mask octet as the block size
+        if (g === "network") {
+          trap(v4(n.bc), "That is the broadcast address, the LAST address of the block. The network address is the FIRST: round the interesting octet DOWN to a multiple of the block size.");
+          trap(v4(f), "That is the first usable host (network + 1). The network address itself is one lower and cannot be given to a host.");
+          trap(v4(ip), "You gave the IP itself. Set every host bit to 0 (IP AND mask) to get the network address.");
+          if (n.bc < 2 ** 32 - 1) trap(v4(n.bc + 1), "That is the NEXT subnet. Round down to a multiple of the block size, never up.");
+          if (n.net >= size) trap(v4(n.net - size), "That is the previous subnet: one block too low. Find the biggest multiple of the block size that is still <= the IP octet.");
+          if (badBlock !== null) trap(v4(setOct(ip, i, badBlock, 0)), `You used the mask octet (${mo}) as the block size. Block size = 256 - ${mo} = ${256 - mo}.`);
+          if (def && def !== p) trap(v4(net4(ip, def).net), `You used the classful default mask /${def}. Use the mask in the question, /${p}.`);
+        } else if (g === "broadcast") {
+          trap(v4(n.net), "That is the network address, the FIRST address. The broadcast is the LAST address of the block.");
+          trap(v4(l), "That is the last usable host. The broadcast is one higher (last usable + 1).");
+          if (n.bc < 2 ** 32 - 1) trap(v4(n.bc + 1), "That is the next subnet's network address. Broadcast = next network - 1.");
+          trap(v4(ip), "You gave the IP itself. Set every host bit to 1 to get the broadcast address.");
+          if (n.net >= size) trap(v4(n.bc - size), "That is the previous subnet's broadcast: one block too low.");
+          if (badBlock !== null && badBlock + mo - 1 <= 255) trap(v4(setOct(ip, i, badBlock + mo - 1, 255)), `You used the mask octet (${mo}) as the block size. Block size = 256 - ${mo} = ${256 - mo}.`);
+          if (def && def !== p) trap(v4(net4(ip, def).bc), `You used the classful default mask /${def}. Use the mask in the question, /${p}.`);
+        } else if (g === "first") {
+          trap(v4(n.net), "That is the network address. It is not usable; the first usable host is network + 1.");
+          trap(v4(l), "That is the LAST usable host. The first usable host is network + 1.");
+          trap(v4(ip), "You gave the IP itself. First find the network (IP AND mask), then add 1.");
+          if (n.bc < 2 ** 32 - 2) trap(v4(n.bc + 2), "That is the first host of the NEXT subnet. Round the network down, not up.");
+        } else {
+          trap(v4(n.bc), "That is the broadcast address. It is not usable; the last usable host is broadcast - 1.");
+          trap(v4(f), "That is the FIRST usable host. The last usable host is broadcast - 1.");
+          trap(v4(ip), "You gave the IP itself. First find the broadcast (host bits all 1), then subtract 1.");
+          if (n.bc < 2 ** 32 - 1) trap(v4(n.bc + size - 1), "That is the last host of the NEXT subnet. Round the network down, not up.");
+        }
+        Object.assign(q, { text: `What is the ${what} for ${ipq(ip, p)}?`, kind: "ip", answer: v4(ans), params: { ip: v4(ip), p },
+          explain: e.text + (g === "first" ? `\n\nFirst usable = network + 1 = ${v4(f)}` : g === "last" ? `\n\nLast usable = broadcast - 1 = ${v4(l)}` : "") });
+        break;
+      }
+      case "hosts": {
+        const p = randP(), h = 32 - p, asMask = r() < 0.5;
+        trap(2 ** h, `You forgot to subtract 2. 2^${h} = ${fmt(2 ** h)} is every address; the network and broadcast addresses cannot be hosts.`);
+        trap(2 ** h - 1, "Subtract 2, not 1: the network address AND the broadcast address are both reserved.");
+        trap(h, `That is the number of host bits. Hosts = 2^${h} - 2.`);
+        if (p <= 30) trap(2 ** p - 2, `You used the network bits (${p}). Use the host bits: 32 - ${p} = ${h}.`);
+        trap(2 ** (h + 1) - 2, `Off by one bit: host bits = 32 - ${p} = ${h}, not ${h + 1}.`);
+        if (h > 2) trap(2 ** (h - 1) - 2, `Off by one bit: host bits = 32 - ${p} = ${h}, not ${h - 1}.`);
+        Object.assign(q, { text: `How many usable host addresses does ${asMask ? `the mask ${v4(maskOf(p))}` : `a /${p} network`} give?`, kind: "int",
+          answer: String(2 ** h - 2), params: { p },
+          explain: `${asMask ? `${v4(maskOf(p))} = /${p} (count the 1 bits). ` : ""}Host bits = 32 - ${p} = ${h}\n2^${h} = ${fmt(2 ** h)} addresses\nMinus 2 (network address + broadcast address) = ${fmt(2 ** h - 2)} usable hosts` });
+        break;
+      }
+      case "validhost": {
+        const p = Math.min(randP(), 29), n = net4(randIP(), p), type = pick(["host", "host", "network", "broadcast"]);
+        const ip = type === "network" ? n.net : type === "broadcast" ? n.bc : n.net + int(1, n.size - 2);
+        const ans = { host: "Usable host", network: "Network address", broadcast: "Broadcast address" }[type];
+        const blk = `With /${p} each block has ${fmt(n.size)} addresses; this one runs ${v4(n.net)} - ${v4(n.bc)}.`;
+        if (type === "host") { trap("Network address", `${blk} Only ${v4(n.net)} (the first) is the network address.`); trap("Broadcast address", `${blk} Only ${v4(n.bc)} (the last) is the broadcast address.`); }
+        if (type === "network") { trap("Usable host", `${blk} ${v4(ip)} is the very first address of the block, so it is the network address. Trap: it does not have to end in .0.`); trap("Broadcast address", `${blk} The broadcast is the LAST address; ${v4(ip)} is the first.`); }
+        if (type === "broadcast") { trap("Usable host", `${blk} ${v4(ip)} is the very last address of the block (the next block starts at ${v4(n.bc + 1 >>> 0)}), so it is the broadcast. Trap: it does not have to end in .255.`); trap("Network address", `${blk} The network is the FIRST address; ${v4(ip)} is the last.`); }
+        Object.assign(q, { text: `A PC is configured with ${v4(ip)}/${p}. Is that address a usable host, the network address or the broadcast address?`, kind: "choice",
+          choices: ["Usable host", "Network address", "Broadcast address"], answer: ans, params: { ip: v4(ip), p },
+          explain: explain(ip, p).text + `\n\n${v4(ip)} is the ${ans.toLowerCase()}.` + (type !== "host" ? " It cannot be given to a PC." : "") });
+        break;
+      }
+      case "samesubnet": {
+        const p = randP(), a = randIP(), n = net4(a, p), same = r() < 0.5;
+        const b = same ? n.net + int(n.size > 2 ? 1 : 0, n.size > 2 ? n.size - 2 : n.size - 1) : ((a ^ (2 ** (32 - p)) >>> 0) & maskOf(p)) + int(1, Math.max(1, n.size - 2));
+        const nb = net4(b >>> 0, p);
+        trap(n.net === nb.net ? "No" : "Yes", n.net === nb.net
+          ? `After ANDing with the mask both give ${cidr(n.net, p)}. How the numbers look does not matter; the mask decides.`
+          : `They look close, but the mask puts them in different blocks: ${cidr(n.net, p)} vs ${cidr(nb.net, p)}. Matching first octets does not mean the same subnet.`);
+        Object.assign(q, { text: `With mask /${p} (${v4(maskOf(p))}), are ${v4(a)} and ${v4(b >>> 0)} in the same subnet?`, kind: "choice", choices: ["Yes", "No"],
+          answer: n.net === nb.net ? "Yes" : "No", params: { a: v4(a), b: v4(b >>> 0), p },
+          explain: `AND each IP with the mask:\n${v4(a)} -> network ${cidr(n.net, p)}\n${v4(b >>> 0)} -> network ${cidr(nb.net, p)}\n\n` +
+            (n.net === nb.net ? "Same network: they talk directly (ARP), no router needed." : "Different networks: traffic must go through a router.") });
+        break;
+      }
+      case "todotted": case "tocidr": case "wildcard": {
+        const p = level === "easy" ? int(24, 32) : int(8, 32), m = v4(maskOf(p)), w = v4((~maskOf(p)) >>> 0);
+        const parts = []; for (let i = 0; i < 4; i++) { const bits = Math.max(0, Math.min(8, p - 8 * i)); parts.push(`${bits} bit${bits === 1 ? "" : "s"} -> ${256 - 2 ** (8 - bits)}`); }
+        const how = `Fill 32 bits from the left with ${p} ones, 8 per octet:\n${parts.map((x, i) => `  octet ${i + 1}: ${x}`).join("\n")}\nOctet values for 1-8 bits: 128, 192, 224, 240, 248, 252, 254, 255`;
+        const pi = Math.floor(p / 8), bits = p % 8;
+        if (g === "todotted") {
+          trap(w, "That is the wildcard (inverted mask). A subnet mask has the 1 bits on the left: 255s first.");
+          if (p > 0) trap(v4(maskOf(p - 1)), `Off by one bit: that is /${p - 1}.`);
+          if (p < 32) trap(v4(maskOf(p + 1)), `Off by one bit: that is /${p + 1}.`);
+          if (bits > 1) trap(m.split(".").map((o, j) => (j === pi ? 2 ** bits : o)).join("."), `An octet with ${bits} mask bits is the SUM of the top ${bits} bit values (${[128, 64, 32, 16, 8, 4, 2].slice(0, bits).join(" + ")} = ${256 - 2 ** (8 - bits)}), not 2^${bits}.`);
+        } else if (g === "tocidr") {
+          trap(`/${32 - p}`, `You counted the 0 bits (host bits). The prefix counts the 1 bits: ${p}.`);
+          if (bits) trap(`/${8 * pi}`, `You counted only the 255 octets. The partial octet adds ${bits} more bits.`);
+          if (p > 0) trap(`/${p - 1}`, "Off by one: recount the bits in the partial octet.");
+          if (p < 32) trap(`/${p + 1}`, "Off by one: recount the bits in the partial octet.");
+        } else {
+          trap(m, "That is the mask itself. Wildcard = 255 - each mask octet.");
+          if (bits) trap(w.split(".").map((o, j) => (j === pi ? 256 - +m.split(".")[pi] : o)).join("."), `Wildcard = 255 - octet, not 256 - octet (256 - ${m.split(".")[pi]} = ${256 - +m.split(".")[pi]} is the block size).`);
+        }
+        if (g === "todotted") Object.assign(q, { text: `Write /${p} as a dotted-decimal subnet mask.`, kind: "ip", answer: m, params: { p }, explain: `${how}\n\n/${p} = ${m}` });
+        else if (g === "tocidr") Object.assign(q, { text: `Write the mask ${m} in CIDR (slash) notation.`, kind: "prefix", answer: `/${p}`, params: { p },
+          explain: `Count the 1 bits octet by octet (255 = 8, 254 = 7, 252 = 6, 248 = 5, 240 = 4, 224 = 3, 192 = 2, 128 = 1, 0 = 0):\n${m.split(".").map(o => `  ${o} -> ${(+o).toString(2).split("").filter(x => x === "1").length}`).join("\n")}\nTotal = ${p}, so /${p}` });
+        else Object.assign(q, { text: `What is the wildcard mask for /${p} (${m})? (used in Cisco ACLs and OSPF)`, kind: "ip", answer: w, params: { p },
+          explain: `Wildcard = 255 - each mask octet:\n${m.split(".").map(o => `  255 - ${o} = ${255 - o}`).join("\n")}\nWildcard = ${w}` });
+        break;
+      }
+      case "blocksize": {
+        let p; do p = randP(); while (p % 8 === 0);
+        const i = Math.floor(p / 8), mo = v4(maskOf(p)).split(".").map(Number)[i], block = 256 - mo, starts = [];
+        for (let x = 0; x < 256 && starts.length < 6; x += block) starts.push(x);
+        trap(mo, `That is the mask octet itself. Block size = 256 - ${mo}.`);
+        trap(255 - mo, `255 - ${mo} = ${255 - mo} is the wildcard octet. Block size = 256 - ${mo} = ${block}.`);
+        trap(2 ** (p % 8), `2^${p % 8} = ${2 ** (p % 8)} is how many subnets fit in that octet. Block size = 256 - ${mo} = ${block}.`);
+        Object.assign(q, { text: `For the mask ${v4(maskOf(p))} (/${p}), what is the block size (the "magic number")?`, kind: "int", answer: String(block), params: { p },
+          explain: `Interesting octet = octet ${i + 1} (the one that is not 255 or 0): ${mo}\nBlock size = 256 - ${mo} = ${block}\nSubnets start in octet ${i + 1} at ${starts.join(", ")}${256 / block > 6 ? ", ..." : ""}` });
+        break;
+      }
+      case "needhosts": {
+        const n = level === "easy" ? int(2, 250) : level === "medium" ? int(2, 4000) : int(2, 1000000), p = hostsToPrefix(n), h = 32 - p;
+        if (p < 30) trap(`/${p + 1}`, 2 ** (h - 1) >= n
+          ? `Classic mistake: you forgot the -2. /${p + 1} has 2^${h - 1} = ${fmt(2 ** (h - 1))} addresses but only ${fmt(2 ** (h - 1) - 2)} usable, which is less than ${fmt(n)}.`
+          : `/${p + 1} gives only 2^${h - 1} - 2 = ${fmt(2 ** (h - 1) - 2)} usable hosts, less than ${fmt(n)}.`);
+        trap(`/${p - 1}`, `/${p - 1} works but is twice as big as needed. The question asks for the smallest subnet that fits.`);
+        trap(`/${h}`, `${h} is the number of host bits. Prefix = 32 - ${h} = ${p}.`);
+        Object.assign(q, { text: `A subnet must hold ${fmt(n)} hosts. What is the longest prefix (smallest subnet) that fits?`, kind: "prefix", answer: `/${p}`, params: { n },
+          explain: `Find the smallest h with 2^h - 2 >= ${fmt(n)}:\n` + (h > 2 ? `  h = ${h - 1}: 2^${h - 1} - 2 = ${fmt(2 ** (h - 1) - 2)} (too small)\n` : "") +
+            `  h = ${h}: 2^${h} - 2 = ${fmt(2 ** h - 2)} (fits)\nPrefix = 32 - ${h} = /${p} (mask ${v4(maskOf(p))})` });
+        break;
+      }
+      case "needsubnets": case "both": {
+        const p0 = level === "easy" ? 24 : level === "medium" ? pick([16, 20, 22, 24]) : int(8, 24);
+        const parent = net4(randIP(), p0), count = int(2, Math.min(64, 2 ** (30 - p0))), b = bitsFor(count), np = p0 + b;
+        trap(`/${b}`, `${b} is the number of borrowed bits. Add them to the original prefix: ${p0} + ${b} = ${np}.`);
+        trap(`/${hostsToPrefix(count)}`, `You sized it for ${count} HOSTS. For ${count} SUBNETS you borrow bits: 2^b >= ${count}.`);
+        if (b > 1) trap(`/${np - 1}`, `/${np - 1} borrows only ${b - 1} bits = ${2 ** (b - 1)} subnets, not enough for ${count}.`);
+        if (g === "needsubnets") {
+          if (np < 30) trap(`/${np + 1}`, `/${np + 1} gives enough subnets, but each is half the size needed. "As large as possible" = borrow only ${b} bits.`);
+          Object.assign(q, { text: `You must split ${cidr(parent.net, p0)} into at least ${count} equal subnets, each as large as possible. What prefix do the subnets get?`,
+            kind: "prefix", answer: `/${np}`, params: { net: cidr(parent.net, p0), count },
+            explain: `Borrowed bits: smallest b with 2^b >= ${count} -> b = ${b} (2^${b} = ${2 ** b} subnets)\nNew prefix = ${p0} + ${b} = /${np} (mask ${v4(maskOf(np))})\nEach subnet: 2^${32 - np} - 2 = ${fmt(usable(np))} usable hosts` });
+        } else {
+          const hosts = int(1, usable(np));
+          trap(`/${hostsToPrefix(hosts)}`, `/${hostsToPrefix(hosts)} also meets both conditions, but it is a longer prefix, so fewer hosts per subnet. "Most hosts" = the SHORTEST prefix that still gives ${count} subnets.`);
+          Object.assign(q, { text: `From ${cidr(parent.net, p0)} you need ${count} subnets with at least ${fmt(hosts)} hosts each. Which prefix gives the most hosts per subnet?`,
+            kind: "prefix", answer: `/${np}`, params: { net: cidr(parent.net, p0), count, hosts },
+            explain: `Subnets: 2^b >= ${count} -> b = ${b} -> /${np} or longer\nHosts: 2^h - 2 >= ${fmt(hosts)} -> /${hostsToPrefix(hosts)} or shorter\nBoth hold for /${np} to /${hostsToPrefix(hosts)}. Most hosts per subnet = /${np} (${fmt(usable(np))} usable each)` });
+        }
+        break;
+      }
+      case "nthsubnet": {
+        const p0 = level === "easy" ? 24 : level === "medium" ? pick([16, 20, 22, 24]) : int(8, 24), b = int(1, Math.min(6, 30 - p0)), np = p0 + b;
+        const parent = net4(randIP(), p0), k = int(1, 2 ** b), size = 2 ** (32 - np), sn = parent.net + (k - 1) * size, [f, l] = hostRange(sn, np);
+        if (sn + size < 2 ** 32) trap(cidr(sn + size, np), `You counted from 0. Subnet 1 is ${v4(parent.net)} itself, so subnet ${k} starts (${k} - 1) x ${fmt(size)} addresses later.`);
+        if (k > 1) trap(cidr(sn - size, np), `One block too early: subnet ${k} = ${v4(parent.net)} + (${k} - 1) x ${fmt(size)}.`);
+        Object.assign(q, { text: `${cidr(parent.net, p0)} is divided into /${np} subnets. What is the network address of subnet number ${k} (subnet 1 starts at ${v4(parent.net)})?`,
+          kind: "cidr", answer: cidr(sn, np), params: { net: cidr(parent.net, p0), np, k },
+          explain: `Each /${np} has 2^${32 - np} = ${fmt(size)} addresses.\nSubnet ${k} starts (${k} - 1) x ${fmt(size)} = ${fmt((k - 1) * size)} addresses after ${v4(parent.net)}\n-> ${cidr(sn, np)} (hosts ${v4(f)} - ${v4(l)}, broadcast ${v4(sn + size - 1)})` });
+        break;
+      }
+      case "classful": {
+        const cls = level === "easy" ? "C" : pick(level === "medium" ? ["B", "C"] : ["A", "B", "C"]), def = { A: 8, B: 16, C: 24 }[cls];
+        const first = { A: int(1, 126), B: int(128, 191), C: int(192, 223) }[cls], p = int(def + 1, 30), b = p - def;
+        const netText = cidr(net4(parseV4(`${first}.${int(0, 255)}.${int(0, 255)}.0`), def).net, def);
+        if (b >= 2) trap(2 ** b - 2, `That is the old rule (no subnet zero). The question allows subnet zero, so subnets = 2^${b} = ${fmt(2 ** b)}.`);
+        trap(usable(p), `That is hosts per subnet. Subnets = 2^(borrowed bits) = 2^${b}.`);
+        trap(b, `${b} is the number of borrowed bits. Subnets = 2^${b}.`);
+        for (const [c2, d2] of [["A", 8], ["B", 16], ["C", 24]]) if (d2 !== def && d2 < p) trap(2 ** (p - d2), `You used the class ${c2} default /${d2}. ${first}.x.x.x is class ${cls} (first octet: A 1-126, B 128-191, C 192-223), default /${def}.`);
+        Object.assign(q, { text: `The class ${cls} network ${netText} is subnetted with mask ${v4(maskOf(p))}. How many subnets does that create? (subnet zero allowed)`,
+          kind: "int", answer: String(2 ** b), params: { cls, p },
+          explain: `Class ${cls} default mask = /${def}. New mask = /${p}.\nBorrowed bits = ${p} - ${def} = ${b}\nSubnets = 2^${b} = ${fmt(2 ** b)}` + (b >= 2 ? `\n(Very old exams without "ip subnet-zero" use 2^${b} - 2 = ${fmt(2 ** b - 2)}.)` : "") +
+            `\nHosts per subnet = 2^${32 - p} - 2 = ${fmt(usable(p))}` });
+        break;
+      }
+      case "summary": {
+        const sp = level === "easy" ? int(20, 23) : int(14, 26), k = int(1, Math.min(3, 30 - sp)), base = net4(randIP(), sp).net, cp = sp + k;
+        const nets = []; for (let i = 0; i < 2 ** k; i++) nets.push(base + i * 2 ** (32 - cp));
+        trap(cidr(base, cp), `/${cp} is the prefix of each network. Combining ${2 ** k} of them removes ${k} bits: /${cp - k}.`);
+        if (sp > 0) trap(cidr(net4(base, sp - 1).net, sp - 1), `/${sp - 1} is too big: it also covers ${2 ** k} networks you were not given.`);
+        if (sp < 30) trap(cidr(base, sp + 1), `/${sp + 1} is too small: it misses half of the networks.`);
+        const oct = Math.min(3, Math.floor(sp / 8)), bin = n => v4(n).split(".")[oct].padStart(3) + " = " + (+v4(n).split(".")[oct]).toString(2).padStart(8, "0");
+        Object.assign(q, { text: `What single summary route covers exactly these networks?\n${nets.map(n => cidr(n, cp)).join("\n")}`, kind: "cidr", answer: cidr(base, sp),
+          params: { nets: nets.map(n => cidr(n, cp)) }, requirePrefix: true,
+          explain: `Write the octet that changes (octet ${oct + 1}) in binary for the first and last network:\n  ${bin(nets[0])}\n  ${bin(nets[nets.length - 1])}\nThey share the first ${sp} bits of the address -> summary = ${cidr(base, sp)}\nCheck: ${2 ** k} networks of /${cp} = one /${sp} (${cp} - ${k} = ${sp}).` });
+        break;
+      }
+      case "dec2bin": case "bin2dec": {
+        const n = int(0, 255), b = n.toString(2).padStart(8, "0"), vals = [128, 64, 32, 16, 8, 4, 2, 1], used = vals.filter((v, i) => b[i] === "1");
+        const how = `Bit values: 128 64 32 16 8 4 2 1\n${b.split("").join("   ").replace(/ {3}(?=\S)/g, "   ")}\n${used.length ? used.join(" + ") + " = " + n : "all zeros = 0"}`;
+        const rev = b.split("").reverse().join("");
+        if (g === "dec2bin") trap(rev, "Bit order reversed: the leftmost bit is worth 128, the rightmost 1.");
+        else trap(parseInt(rev, 2), "You read the bits right to left. The leftmost bit is worth 128, the rightmost 1.");
+        if (g === "dec2bin") Object.assign(q, { text: `Convert the octet ${n} to 8-bit binary.`, kind: "bin", answer: b, params: { n }, explain: how });
+        else Object.assign(q, { text: `Convert the binary octet ${b} to decimal.`, kind: "int", answer: String(n), params: { n }, explain: how });
+        break;
+      }
+      case "hex2dec": case "dec2hex": {
+        const n = level === "easy" ? int(0, 255) : int(0, 65535), hx = n.toString(16).toUpperCase(), digits = hx.split("");
+        const how = `Hex digits: A=10 B=11 C=12 D=13 E=14 F=15. Each place is x16.\n${digits.map((d, i) => `${d} x 16^${digits.length - 1 - i} = ${parseInt(d, 16) * 16 ** (digits.length - 1 - i)}`).join("\n")}\nTotal = ${fmt(n)}\nBinary: ${nib(n, Math.max(8, digits.length * 4))} (each hex digit = 4 bits)`;
+        if (g === "hex2dec" && /^\d+$/.test(hx)) trap(hx, "You read the hex digits as a decimal number. In hex each place is worth x16, not x10.");
+        if (g === "dec2hex") trap(String(n), "That is still the decimal number. Convert it: divide by 16, the remainders are the hex digits.");
+        if (g === "hex2dec") Object.assign(q, { text: `Convert the hex value 0x${hx} to decimal.`, kind: "int", answer: String(n), params: { n }, explain: how });
+        else Object.assign(q, { text: `Convert ${fmt(n)} to hexadecimal.`, kind: "hex", answer: hx, params: { n }, explain: `Divide by 16, remainders read bottom-up, or check it forwards:\n${how}` });
+        break;
+      }
+      case "v6compress": case "v6expand": {
+        const groups = []; for (let i = 0; i < 8; i++) groups.push(r() < 0.45 ? 0 : r() < 0.4 ? int(1, 255) : int(0, 65535));
+        if (groups.filter(x => x === 0).length < 2) { const z = int(1, 6); groups[z] = 0; groups[z + 1] = 0; }
+        groups[0] = pick([0x2001, 0x2001, 0x2a02, 0xfd12, 0xfe80]);
+        const n = groups.reduce((a, x) => (a << 16n) | BigInt(x), 0n), full = v6full(n), short = v6(n);
+        const dropped = groups.map(x => x.toString(16)).join(":");
+        if (g === "v6compress") Object.assign(q, { text: `Write this IPv6 address in its shortest form:\n${full}`, kind: "v6exact", answer: short, params: { addr: full },
+          explain: `1. Drop leading zeros in every hextet: ${dropped}\n2. Replace the longest run of two or more 0 hextets with "::" (only once; if two runs tie, the first one):\n   ${short}` });
+        else Object.assign(q, { text: `Write this IPv6 address in full (all 8 hextets, 4 hex digits each):\n${short}`, kind: "v6full", answer: full, params: { addr: short },
+          explain: `"::" stands for as many 0000 hextets as are missing to make 8 (here ${8 - short.split(":").filter(x => x !== "").length}).\nPad every hextet to 4 digits with leading zeros:\n${full}` });
+        break;
+      }
+      case "eui64": {
+        const mac = Array.from({ length: 6 }, () => int(0, 255).toString(16).padStart(2, "0")).join(":");
+        const pfx = `2001:db8:${int(0, 65535).toString(16)}:${int(0, 65535).toString(16)}::/64`, e = eui64(mac, pfx);
+        const mb = mac.split(":").map(x => parseInt(x, 16)), pn = parseIface(pfx).ip;
+        const build = (b0, mid) => v6(pn | [b0, mb[1], mb[2], ...mid, mb[3], mb[4], mb[5]].reduce((a, x) => (a << 8n) | BigInt(x), 0n));
+        trap(build(mb[0], [0xff, 0xfe]), `You forgot to flip bit 7 of the first byte: ${mac.slice(0, 2)} -> ${(mb[0] ^ 2).toString(16).padStart(2, "0")}.`);
+        trap(build(mb[0] ^ 1, [0xff, 0xfe]), "You flipped the wrong bit. Flip bit 7 from the left (value 2) of the first byte, not the last bit.");
+        trap(v6(pn | ((BigInt(mb[0] ^ 2) << 40n) | BigInt(parseInt(mac.replace(/:/g, "").slice(2), 16)))), "You forgot to insert ff:fe between the two halves of the MAC.");
+        Object.assign(q, { text: `A host with MAC ${mac.toUpperCase()} uses SLAAC with EUI-64 on ${pfx}. What is its IPv6 address?`, kind: "v6", answer: e.address, params: { mac, pfx },
+          explain: `1. Split the MAC in half: ${e.halves[0]} | ${e.halves[1]}\n2. Insert ff:fe in the middle: ${e.inserted}\n3. Flip bit 7 of the first byte: ${e.flip[0]} = ${e.flip[1]} -> ${e.flip[2]} = ${e.flip[3]}\n4. Interface ID: ${e.iid}\n5. Prefix + interface ID: ${e.address}` });
+        break;
+      }
+      case "v6count": {
+        const p = level === "easy" ? pick([48, 56]) : pick([32, 36, 40, 44, 48, 52, 56, 60]), n = 2n ** BigInt(64 - p);
+        trap((2n ** BigInt(128 - p)).toString(), `2^(128 - ${p}) counts every address. /64 subnets use only the bits between /${p} and /64: 2^(64 - ${p}).`);
+        trap(64 - p, `${64 - p} is the number of subnet bits. Subnets = 2^${64 - p}.`);
+        Object.assign(q, { text: `How many /64 subnets fit in a /${p} IPv6 prefix?`, kind: "int", answer: n.toString(), params: { p },
+          explain: `Subnet bits = 64 - ${p} = ${64 - p}\n2^${64 - p} = ${n.toLocaleString("en-US")} subnets of /64` });
+        break;
+      }
+      case "v6nth": {
+        const np = level === "easy" ? 64 : pick([52, 56, 60, 64]), k = int(1, Math.min(40, 2 ** (np - 48))), base = (0x20010db8n << 96n) | (BigInt(int(0, 65535)) << 80n);
+        const step = 1n << BigInt(128 - np), sn = base + BigInt(k - 1) * step;
+        trap(`${v6(sn + step)}/${np}`, `You counted from 1. Subnet 1 has ID 0, so subnet ${k} has ID ${k - 1}.`);
+        if (k - 1 >= 10) trap(`${v6(base + BigInt("0x" + (k - 1)) * step)}/${np}`, `You wrote the subnet ID in decimal. IPv6 is hex: ${k - 1} = 0x${(k - 1).toString(16)}.`);
+        Object.assign(q, { text: `${v6(base)}/48 is divided into /${np} subnets. What is subnet number ${k} (subnet 1 = ${v6(base)}/${np})?`, kind: "v6net",
+          answer: `${v6(sn)}/${np}`, params: { base: `${v6(base)}/48`, np, k },
+          explain: `The subnet ID is the ${np - 48} bits after the /48 (they live in hextet 4).\nSubnet ${k} = ID ${k - 1} = 0x${(k - 1).toString(16)}` + (np < 64 ? `, shifted left by ${64 - np} bits = 0x${((k - 1) << (64 - np)).toString(16)}` : "") +
+            `\n-> hextet 4 = ${(((sn >> 64n) & 0xffffn)).toString(16)}\n-> ${v6(sn)}/${np}` });
+        break;
+      }
+    }
+    const seen = new Set();
+    q.traps = traps.filter(tr => { try { if (seen.has(tr.v) || same(q, tr.v, q.answer)) return false; } catch (e) { return false; } seen.add(tr.v); return true; });
+    return q;
+  }
+  function same(q, t, ans) {
+    const low = t.toLowerCase();
+    switch (q.kind) {
+      case "choice": return low === ans.toLowerCase();
+      case "ip": return parseV4(t) === parseV4(ans);
+      case "prefix": {
+        const want = +ans.replace("/", "");
+        if (/^\/?\d{1,2}$/.test(t)) return +t.replace("/", "") === want;
+        const m = parseV4(t); return prefixOfMask(m) === want && m === maskOf(want);
+      }
+      case "cidr": { const [a, pp] = t.split("/"), [wa, wp] = ans.split("/"); return parseV4(a) === parseV4(wa) && (pp === undefined || +pp === +wp); }
+      case "int": { const c = t.replace(/[,\s_]/g, ""); if (!/^\d+$/.test(c)) throw new Error("format"); return BigInt(c) === BigInt(ans); }
+      case "bin": { const c = t.replace(/\s/g, ""); if (!/^[01]{1,8}$/.test(c)) throw new Error("format"); return parseInt(c, 2) === parseInt(ans, 2); }
+      case "hex": { const c = low.replace(/^0x/, ""); if (!/^[0-9a-f]+$/.test(c)) throw new Error("format"); return parseInt(c, 16) === parseInt(ans, 16); }
+      case "v6": return parseV6(t.split("/")[0]) === parseV6(ans.split("/")[0]);
+      case "v6net": { const [a, pp] = t.split("/"), [wa, wp] = ans.split("/"); return parseV6(a) === parseV6(wa) && (pp === undefined || +pp === +wp); }
+      case "v6exact": case "v6full": return low === ans;
+    }
+    return false;
+  }
+  function v6why(q, t) {
+    const low = t.toLowerCase();
+    if ((low.match(/::/g) || []).length > 1) return '"::" may appear only once. With two, nobody can tell how many zero hextets each one hides.';
+    let val; try { val = parseV6(low); } catch (e) { return null; }
+    const target = parseV6(q.answer), parts = low.split(":"), missing = 8 - q.params.addr.split(":").filter(x => x !== "").length;
+    if (val !== target) {
+      if (q.kind === "v6full" && q.params.addr.includes("::")) return `"::" must expand to exactly the number of 0000 hextets missing to make 8. Here that is ${missing}.`;
+      return null;
+    }
+    if (q.kind === "v6full") {
+      if (parts.length !== 8) return "A full address has exactly 8 hextets, with no \"::\".";
+      return "Pad every hextet to 4 digits with leading zeros (e.g. db8 -> 0db8, 0 -> 0000).";
+    }
+    if (parts.some(x => x.length > 1 && x.startsWith("0"))) return "Drop the leading zeros in every hextet (0db8 -> db8, 0000 -> 0).";
+    if (!low.includes("::") && q.answer.includes("::")) return 'Replace the longest run of zero hextets with "::".';
+    if (low.includes("::") && !q.answer.includes("::")) return 'Only use "::" for a run of TWO or more zero hextets. A single zero hextet stays as 0.';
+    if (low.includes("::")) return 'Use "::" on the LONGEST run of zero hextets (if two runs tie, the first one) and write any other zero hextet as 0.';
+    return "Same address, but not the shortest form.";
+  }
+  function checkAnswer(q, input) {
+    const t0 = String(input).trim();
+    if (!t0) return { ok: false, note: "Type an answer first.", retry: true };
+    if (q.kind === "v6exact" || q.kind === "v6full") {
+      if (t0.toLowerCase() === q.answer) return { ok: true };
+      try { parseV6(t0); } catch (e) { if (!/::.*::/.test(t0)) return { ok: false, note: "That is not a valid IPv6 address.", retry: true }; }
+      const why = v6why(q, t0);
+      return { ok: false, note: why || undefined };
+    }
+    if (q.kind === "cidr" && q.requirePrefix && !t0.includes("/")) return { ok: false, note: "Give the prefix too, e.g. 10.0.0.0/22.", retry: true };
+    try { if (same(q, t0, q.answer)) return { ok: true }; }
+    catch (e) { return { ok: false, note: "That is not a valid answer format.", retry: true }; }
+    for (const tr of q.traps || []) { try { if (same(q, t0, tr.v)) return { ok: false, note: tr.why, trap: true }; } catch (e) {} }
+    return { ok: false };
+  }
+  return { TOPICS, question, checkAnswer, plan, planConfig, maskInfo, parseMaskOnly, eui64, convert, parseV4, v4, maskOf, prefixOfMask, parseIface, net4, usable, hostsToPrefix, info, explain, hostsPlan, split,
+    rangeToCidr, vlsm, summarize, check, table, classify, typicalUse, info6, parseV6, v6, fmt, cidr };
+})();
+if (typeof module !== "undefined") module.exports = Subnet;
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const S = Subnet, fmt = S.fmt;
+const kv = pairs => `<dl class="kv">${pairs.filter(p => p && p[1] !== null && p[1] !== undefined).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const tbl = (head, rows, hl) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr${hl === i ? ' class="hl"' : ""}>${r.map(c => `<td>${esc(c ?? "-")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const err = e => `<p class="err">${esc(e.message || e)}</p>`;
+
+// tabs
+const sections = [...document.querySelectorAll("section[data-tab]")];
+const GROUPS = [["Look up", ["t-info", "t-check", "t-conv"]], ["Size & split", ["t-hosts", "t-split", "t-vlsm"]],
+  ["Design", ["t-plan", "t-sum", "t-range"]], ["Learn & practise", ["t-practice", "t-guide", "t-table"]]];
+const tabButtons = [];
+function showTab(id) {
+  sections.forEach(x => (x.hidden = x.id !== id));
+  tabButtons.forEach(b => b.setAttribute("aria-selected", b.dataset.id === id));
+  try { localStorage.setItem("subnet-tab", id); } catch (e) {}
+}
+for (const [label, ids] of GROUPS) {
+  const g = document.createElement("div"); g.className = "grp";
+  const row = document.createElement("div"); row.setAttribute("role", "tablist"); row.setAttribute("aria-label", label);
+  g.innerHTML = `<span>${label}</span>`;
+  for (const id of ids) {
+    const b = document.createElement("button");
+    b.textContent = $(id).dataset.tab; b.dataset.id = id; b.setAttribute("role", "tab"); b.onclick = () => showTab(id);
+    tabButtons.push(b); row.append(b);
+  }
+  g.append(row); $("tabs").append(g);
+}
+let startTab = "t-info";
+try { const t = localStorage.getItem("subnet-tab"); if (t && $(t)) startTab = t; } catch (e) {}
+if (location.hash && $("t-" + location.hash.slice(1))) startTab = "t-" + location.hash.slice(1);
+showTab(startTab);
+
+$("s-mode").onchange = () => { $("s-val2-box").hidden = $("s-mode").value !== "both"; render(); };
+// example buttons fill their input
+document.querySelectorAll(".ex[data-for]").forEach(box => box.querySelectorAll("button").forEach(b => b.onclick = () => { $(box.dataset.for).value = b.textContent; render(); }));
+document.querySelectorAll(".ex[data-split] button").forEach(b => b.onclick = () => { const [n, m, v, v2] = b.dataset.v.split("|"); $("s-net").value = n; $("s-mode").value = m; $("s-val").value = v; if (v2) $("s-val2").value = v2; $("s-val2-box").hidden = m !== "both"; render(); });
+
+function bitsHtml(bits, p) {
+  let h = "";
+  for (let i = 0; i < 32; i++) { if (i && i % 8 === 0) h += "<i></i>"; h += `<span class="${i < p ? "n" : "h"}">${bits[i]}</span>`; }
+  return `<div class="bits" aria-label="IP in binary">${h}</div><p class="legend"><b class="n">■</b> network bits (${p}) &nbsp; <b class="h">■</b> host bits (${32 - p})</p>`;
+}
+
+function renderMask(p) {
+  const r = S.maskInfo(p);
+  let h = kv([["Mask", `<b>/${p} = ${r.mask}</b>`], ["Wildcard", r.wildcard], ["Network bits", String(p)], ["Host bits", String(r.h)],
+    ["Addresses", `2^${r.h} = ${fmt(r.total)} per subnet`],
+    ["Usable hosts", r.h >= 2 ? `<b>2^${r.h} − 2 = ${fmt(r.usable)}</b> (−1 network address, −1 broadcast)` : `${fmt(r.usable)} (/31 links per RFC 3021 and /32 host routes do not subtract 2)`],
+    ["Clients", r.clients === null ? null : `${fmt(r.clients)} (usable minus 1 gateway)`],
+    ["Block size", r.block ? `256 − ${256 - r.block} = <b>${r.block}</b> in octet ${r.octet}` : (p > 0 && p < 32 ? `octet boundary: networks step by 1 in octet ${p / 8}` : null)],
+    ["Subnets start at", r.starts.length ? (r.starts.length <= 32 ? r.starts.join(", ") : `${r.starts.slice(0, 8).join(", ")}, … ${r.starts.slice(-2).join(", ")}`) : null],
+    ["Typical use", esc(r.use)]]);
+  h += bitsHtml(r.bits, p).replace("IP in binary", "mask in binary");
+  h += `<p class="hint" style="margin-top:14px">If this mask is used inside a classful network:</p>` +
+    tbl(["Class", "Default", "Borrowed bits", "Subnets 2^b", "Old rule 2^b − 2"], r.classes.map(c => c.borrowed === null
+      ? [c.cls, `/${c.def}`, "-", `supernet of ${fmt(c.supernet)} class ${c.cls} networks`, "-"]
+      : [c.cls, `/${c.def}`, c.borrowed, fmt(c.subnets), c.old === null ? "n/a" : fmt(c.old)]));
+  return h + `<p class="hint">Old rule: exams written before <code>ip subnet-zero</code> (Cisco default since IOS 12.0) drop the first and last subnet. Modern answer = 2^b. Hosts always lose 2 (network + broadcast).</p>`;
+}
+
+function renderInfo() {
+  const mp = S.parseMaskOnly($("info-in").value);
+  if (mp !== null) return renderMask(mp);
+  const x = S.parseIface($("info-in").value);
+  if (x.v === 6) {
+    const r = S.info6(x.ip, x.p);
+    return kv([["Network", esc(r.network)], ["Expanded", esc(r.expanded)], ["First", esc(r.first)], ["Last", esc(r.last)],
+      ["Addresses", esc(r.total)], ["/64 LANs", r.lans && esc(r.lans)], ["Type", esc(r.type)], ["Typical use", esc(r.use)]]);
+  }
+  const r = S.info(x.ip, x.p), e = S.explain(x.ip, x.p);
+  return kv([
+    ["Network", `<b>${esc(r.network)}</b>`], ["Netmask", `${r.mask} (/${x.p})`], ["Wildcard", `${r.wildcard} (Cisco ACLs, OSPF)`],
+    ["Network addr", r.netAddr], ["First usable", r.first + (x.p < 31 ? " (usually the gateway)" : "")], ["Last usable", r.last],
+    ["Broadcast", r.broadcast ?? "none (/31 and /32 have no broadcast)"],
+    ["Addresses", `${fmt(r.total)} total = 2^${32 - x.p}`], ["Usable hosts", `<b>${fmt(r.usable)}</b>` + (x.p >= 31 ? " (RFC 3021)" : "")],
+    ["Clients", r.clients === null ? null : `${fmt(r.clients)} (usable minus 1 gateway)`],
+    ["Class", esc(r.classText)], ["Type", esc(r.type)], ["Typical use", esc(r.use)],
+    ["Previous", r.prev ?? "none"], ["Next", r.next ?? "none"], ["Hex", r.hex],
+  ]) + (r.note ? `<p class="warn">${esc(r.note)}</p>` : "") + bitsHtml(r.bits, x.p) + `<pre class="steps">${esc(e.text)}</pre>`;
+}
+
+function renderHosts() {
+  const n = +$("h-n").value, r = S.hostsPlan(n, +$("h-g").value || 0, +$("h-gw").value || 0);
+  let h = kv([["Needed", `${fmt(r.need)} addresses`], ["Use", `<b>/${r.p}</b> (mask ${r.mask})`],
+    ["Usable", `${fmt(r.usable)} (spare ${fmt(r.spare)}, ${Math.round(r.fill * 100)}% full)`],
+    ["Bigger", r.bigger ? `/${r.bigger.p}, ${fmt(r.bigger.usable)} usable` : null], ["Typical use", esc(r.use)]]);
+  if (r.need <= 2) h += `<p class="warn">Point-to-point router link? /31 gives exactly 2 usable (RFC 3021).</p>`;
+  if (r.p < 22) h += `<p class="warn">/${r.p} is one huge broadcast domain. Usually split it into several /24 or /23 VLANs instead (Split tab).</p>`;
+  const rows = []; for (let p = 30; p >= 16; p--) rows.push([`/${p}`, S.v4(S.maskOf(p)), fmt(S.usable(p)), fmt(S.usable(p) - 1)]);
+  return h + tbl(["Prefix", "Mask", "Usable hosts", "Clients (minus gateway)"], rows, 30 - r.p);
+}
+
+function renderSplit() {
+  const r = S.split($("s-net").value, $("s-mode").value, +$("s-val").value, 256, +$("s-val2").value);
+  const b = r.np - +r.parent.split("/")[1];
+  return kv([["Result", `${esc(r.parent)} -> <b>${typeof r.total === "number" ? fmt(r.total) : r.total} subnets of /${r.np}</b>`], ["Why", esc(r.why)],
+    ["Each", `${typeof r.size === "number" ? fmt(r.size) : r.size} addresses, ${typeof r.usable === "number" ? fmt(r.usable) : r.usable} usable` + (r.mask ? `, mask ${r.mask}` : "")],
+    ["Borrowed bits", `${b}` + (!r.v6 && b >= 2 ? ` (old 2^n−2 rule: ${fmt(2 ** b - 2)} subnets)` : "")]])
+    + tbl(["#", "Subnet", "First usable", "Last usable", "Broadcast", "Usable"], r.rows.map((x, i) => [i + 1, x.subnet, x.first, x.last, x.broadcast, typeof x.usable === "number" ? fmt(x.usable) : x.usable]))
+    + (typeof r.total !== "number" || r.total > r.rows.length ? `<p class="hint">Showing the first ${r.rows.length} of ${typeof r.total === "number" ? fmt(r.total) : r.total}. Each next subnet starts ${typeof r.size === "number" ? fmt(r.size) : r.size} addresses later. Terminal: <code>subnet split NET --prefix N --nth K</code> jumps to any one.</p>` : "");
+}
+
+function renderVlsm() {
+  const needs = $("v-needs").value.split(/\n/).map(l => l.trim()).filter(Boolean).map((l, i) => {
+    const m = l.match(/^(.*?)\s*[=:,\s]\s*(\d+)$/) || l.match(/^()(\d+)$/);
+    if (!m) throw new Error(`Line "${l}": use Name = hosts`);
+    return { name: m[1] || `LAN${i + 1}`, hosts: +m[2] };
+  });
+  if (!needs.length) throw new Error("Add at least one need");
+  const r = S.vlsm($("v-net").value, needs);
+  return tbl(["Name", "Need", "Size", "Subnet", "Usable range", "Broadcast", "Usable", "Spare"],
+    r.plan.map(x => [x.name, fmt(x.hosts), `/${x.p}`, x.subnet, `${x.first} - ${x.last}`, x.broadcast, fmt(x.usable), fmt(x.spare)]))
+    + kv([["Used", `${fmt(r.used)} of ${fmt(r.total)} addresses (${Math.round(100 * r.used / r.total)}%)`], ["Free blocks", esc(r.free.join(", ") || "none")]]);
+}
+
+function renderSum() {
+  const r = S.summarize($("sum-in").value.split(/[\s,]+/).filter(Boolean));
+  return kv([["Summary route", `<b>${r.summary}</b> (mask ${r.mask})`], ["Exact blocks", esc(r.exact.join(", "))]])
+    + (r.extra ? `<p class="warn">${r.summary} also covers ${fmt(r.extra)} addresses you did not list. Use the exact blocks if those belong to someone else.</p>`
+               : `<p class="hint">The summary covers exactly the listed networks, nothing extra.</p>`);
+}
+
+function renderRange() {
+  const a = S.parseV4($("r-a").value), b = S.parseV4($("r-b").value), blocks = S.rangeToCidr(a, b);
+  return kv([["Addresses", fmt(Math.abs(b - a) + 1)], ["CIDR blocks", String(blocks.length)]])
+    + `<pre class="steps">${blocks.map(x => S.cidr(x.net, x.p)).join("\n")}</pre>`;
+}
+
+function renderConv() {
+  const r = S.convert($("cv-in").value);
+  if (r.kind === "mac") {
+    const e = S.eui64($("cv-in").value, $("cv-pfx").value);
+    return `<pre class="steps">EUI-64 from MAC ${e.mac}
+
+1. Split the MAC in half:        ${e.halves[0]} | ${e.halves[1]}
+2. Insert ff:fe in the middle:   ${e.inserted}
+3. Flip bit 7 (U/L) of byte 1:   ${e.flip[0]} = ${e.flip[1]} -> ${e.flip[2]} = ${e.flip[3]}
+4. Interface ID:                 ${e.iid}${e.address ? `\n5. Prefix + interface ID:        ${e.address}` : ""}
+
+Link-local address:  ${e.linkLocal}</pre>`;
+  }
+  if (r.kind === "v6") return kv([["Compressed", `<b>${r.compressed}</b>`], ["Expanded", r.expanded], ["Integer", r.integer], ["Hex", r.hex]])
+    + tbl(["Hextet", "Hex", "Short", "Decimal", "Binary"], r.hextets.map((h, i) => [i + 1, h.hex, h.short, fmt(h.dec), h.bin]))
+    + `<p class="hint">Shorten: drop leading zeros in each hextet, then replace the longest run of two or more all-zero hextets with <code>::</code> (once). 1 hex digit = 4 bits, 1 hextet = 16 bits.</p>`;
+  if (r.kind === "v4") return kv([["IPv4", `<b>${r.ip}</b>`], ["Integer", fmt(r.integer)], ["Hex", r.hex], ["Binary", r.bin], ["Type", esc(r.type)]])
+    + tbl(["Octet", "Decimal", "Hex", "Binary"], r.octets.map((o, i) => [i + 1, o.dec, o.hex, o.bin]))
+    + `<p class="hint">Bit values in an octet: 128 64 32 16 8 4 2 1</p>`;
+  return kv([["Read as", r.base], ["Decimal", `<b>${r.dec}</b>`], ["Hex", r.hex], ["Binary", `${r.bin} (${r.bitLen} bits)`], ["As IPv4", r.asV4], ["As IPv6", r.asV6]])
+    + r.alts.map(a => `<p class="hint">${esc(a.label)}: ${esc(a.shown)} = ${a.dec} decimal = ${a.bin}</p>`).join("");
+}
+
+function renderPlan() {
+  const r = S.plan($("pl-in").value, +$("pl-g").value || 0);
+  const pad = l => "\u00a0\u00a0".repeat(l);
+  let h = kv([["Plan", `<b>${esc(r.network)} ${esc(r.root)}</b>`], ["Allocated", `${fmt(r.used)} of ${fmt(r.total)} addresses (${(100 * r.used / r.total).toFixed(1)}%)`]]);
+  h += tbl(["Name", "VLAN", "Devices", "Size", "Subnet", "Gateway", "Client range", "Broadcast", "Clients", "Spare"], r.rows.map(x => x.kind === "vlan"
+    ? [pad(x.level) + x.name, x.vlan ?? "-", fmt(x.hosts), `/${x.p}`, x.subnet, x.gateway, `${x.clientFirst} - ${x.clientLast}`, x.broadcast, fmt(x.clients), fmt(x.spare)]
+    : [pad(x.level) + x.name, x.vlan ?? "-", "-", `/${x.p}`, x.subnet, x.kind === "group" ? "summary route" : "reserved", "-", "-", `${fmt(x.addresses)} addr`, "-"]));
+  h += r.free.map(f => `<p class="hint">Free in ${esc(f.name)} (${f.net}): ${esc(f.free.join(", ") || "none")}</p>`).join("");
+  if (r.warnings.length) h += `<div class="warn">${r.warnings.map(esc).join("<br>")}</div>`;
+  if ($("pl-cfg").checked) h += `<pre class="steps">${esc(S.planConfig(r))}</pre>`;
+  return h;
+}
+
+// practice
+const pr = { q: null, picked: null, done: false, score: { right: 0, total: 0, streak: 0 } };
+try { Object.assign(pr.score, JSON.parse(localStorage.getItem("subnet-score") || "{}")); } catch (e) {}
+$("pr-topics").innerHTML = Object.entries(S.TOPICS).map(([k, t]) => `<label><input type="checkbox" value="${k}" checked> ${esc(t.label)}</label>`).join("");
+const prTopics = () => [...$("pr-topics").querySelectorAll("input:checked")].map(i => i.value);
+function prScore() {
+  $("pr-score").textContent = `Score: ${pr.score.right} / ${pr.score.total} correct · streak ${pr.score.streak}`;
+  try { localStorage.setItem("subnet-score", JSON.stringify(pr.score)); } catch (e) {}
+}
+function prNext() {
+  const topics = prTopics();
+  $("pr-fb").innerHTML = ""; pr.done = false; pr.picked = null;
+  if (!topics.length) { $("pr-q").textContent = "Pick at least one topic."; $("pr-ans").innerHTML = ""; $("pr-meta").textContent = ""; return; }
+  pr.q = S.question(Math.floor(Math.random() * 2 ** 31), topics, $("pr-level").value);
+  $("pr-meta").textContent = `${S.TOPICS[pr.q.topic].label} · ${pr.q.level} · question #${pr.q.seed}`;
+  $("pr-q").textContent = pr.q.text;
+  if (pr.q.choices) {
+    $("pr-ans").innerHTML = `<div class="choices">${pr.q.choices.map(c => `<button type="button" aria-pressed="false">${esc(c)}</button>`).join("")}</div>`;
+    $("pr-ans").querySelectorAll("button").forEach(b => b.onclick = () => { pr.picked = b.textContent; $("pr-ans").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); prCheck(); });
+  } else {
+    $("pr-ans").innerHTML = `<label for="pr-in" class="lbl">Your answer</label><input id="pr-in" autocomplete="off" spellcheck="false">`;
+    $("pr-in").focus({ preventScroll: true });
+  }
+}
+function prReveal(res, gaveUp) {
+  const head = gaveUp ? `<p><b>Answer:</b> <code>${esc(pr.q.answer)}</code></p>`
+    : res.ok ? `<p class="yes">Correct: ${esc(pr.q.answer)}</p>`
+    : `<p class="no">Not quite. The answer is <code>${esc(pr.q.answer)}</code></p>` +
+      (res.note ? `<div class="warn"><b>${res.trap ? "Your mistake" : "Why"}:</b> ${esc(res.note)}</div>` : `<p class="hint">Follow the steps below and compare with what you did.</p>`);
+  $("pr-fb").innerHTML = head + `<pre class="steps">${esc(pr.q.explain)}</pre>`;
+}
+function prCheck() {
+  if (!pr.q || pr.done) return;
+  const res = S.checkAnswer(pr.q, pr.q.choices ? pr.picked || "" : $("pr-in").value);
+  if (res.retry) { $("pr-fb").innerHTML = `<p class="no">${esc(res.note)}</p>`; return; }
+  pr.done = true; pr.score.total++;
+  if (res.ok) { pr.score.right++; pr.score.streak++; } else pr.score.streak = 0;
+  prScore(); prReveal(res, false);
+}
+$("pr-check").onclick = prCheck;
+$("pr-next").onclick = prNext;
+$("pr-show").onclick = () => { if (!pr.q) return; if (!pr.done) { pr.done = true; pr.score.total++; pr.score.streak = 0; prScore(); } prReveal({}, true); };
+$("t-practice").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pr-in") { e.preventDefault(); pr.done ? prNext() : prCheck(); } });
+$("pr-topics").addEventListener("change", prNext);
+$("pr-level").addEventListener("change", prNext);
+prNext(); prScore();
+
+function renderCheck() {
+  const r = S.check($("c-a").value, $("c-b").value, $("c-m").value.trim());
+  if (r.mode === "in") return `<p>${r.ip} in ${r.network}: <span class="${r.inside ? "yes" : "no"}">${r.inside ? "YES, inside" : "NO, outside"}</span>${r.note ? ` (${r.note})` : ""}</p>`;
+  return kv([[r.a, r.na], [r.b, r.nb]]) + `<p class="${r.same ? "yes" : "no"}">${r.same ? "SAME subnet: they talk directly (ARP), no router needed." : "DIFFERENT subnets: traffic must go through a router/gateway."}</p>`;
+}
+
+$("table-out").innerHTML = tbl(["CIDR", "Netmask", "Wildcard", "Addresses", "Usable", "Typical use"],
+  S.table().map(r => [`/${r.p}`, r.mask, r.wildcard, fmt(r.total), fmt(r.usable), r.use]));
+
+const views = [["info-out", renderInfo], ["hosts-out", renderHosts], ["split-out", renderSplit], ["vlsm-out", renderVlsm],
+  ["sum-out", renderSum], ["range-out", renderRange], ["check-out", renderCheck], ["conv-out", renderConv], ["plan-out", renderPlan]];
+function render() { for (const [id, fn] of views) { try { $(id).innerHTML = fn(); } catch (e) { $(id).innerHTML = err(e); } } }
+document.addEventListener("input", e => { if (!e.target.closest("#t-practice")) render(); });
+render();
+</script>
+</body>
+</html>
